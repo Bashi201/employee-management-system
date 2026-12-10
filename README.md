@@ -1,51 +1,100 @@
-# Employee Directory
+# Employee Directory Management System
 
-A full-stack **Employee Directory** application for an HR management system, structured with separate frontend, backend, and database script directories so each layer can be developed and run independently.
+A full-stack **Employee Directory** HR management application built with **React + Vite**, **Spring Boot**, **MySQL 8 / MariaDB**, and **Firebase Authentication**.
 
 ## Tech Stack
 
-- **Frontend:** React, Vite, JavaScript, CSS
-- **Backend:** Java 17+, Spring Boot, Spring Web, Spring Data JPA, Bean Validation, Maven
-- **Database:** MySQL 8
-- **Authentication:** Firebase Authentication *(to be integrated in a later phase)*
+- **Frontend:** React 19, Vite, React Router DOM, Firebase Web SDK, CSS Design System
+- **Backend:** Java 17+, Spring Boot 4.2, Spring WebMVC, Spring Data JPA, Bean Validation, Firebase Admin SDK, Maven Wrapper
+- **Database:** MySQL 8+ (compatible with MariaDB 10.4+)
+- **Authentication:** Firebase Authentication (Email/Password)
 
 ## Project Structure
 
 ```text
 employee-directory/
-├── api/          # Spring Boot backend project (Maven)
-├── web/          # React + Vite frontend project
-├── db/           # MySQL 8 database scripts (schemas, migrations, seeds)
-├── .gitignore    # Root Git ignore rules
-└── README.md     # Project documentation
+├── api/          # Spring Boot REST API (Maven)
+├── web/          # React + Vite frontend
+├── db/           # MySQL schema, seed data, ER diagram, and reference queries
+├── docs/         # QA and testing documentation
+├── .gitignore    # Root Git ignore rules (.env, serviceAccountKey.json, build outputs)
+└── README.md     # Project setup and reference guide
 ```
 
 ## Prerequisites
 
 - **Java:** JDK 17 or higher
-- **Node.js & npm:** Node.js 18+ (includes npm)
-- **Database:** MySQL 8.x
-- **Build Tool:** Maven Wrapper (`./mvnw` / `mvnw.cmd`) is included in `api/` (no global Maven installation required)
+- **Node.js & npm:** Node.js 18+
+- **Database:** MySQL 8.x (or MariaDB 10.4+)
+- **Firebase Project:** A Firebase project with **Email/Password** authentication enabled, a **Service Account JSON key** (for `api/`), and a **Web App config** (for `web/`)
+- **Maven Wrapper:** Included in `api/` (`mvnw.cmd` on Windows, `./mvnw` on macOS/Linux)
 
-## Environment Setup
+---
 
-1. **Backend (`api/`):**
-   Copy the example environment file and update it with your local MySQL credentials:
-   ```bash
-   cp api/.env.example api/.env
-   ```
+## Fresh-Clone Setup Guide
 
-2. **Frontend (`web/`):**
-   Copy the example environment file and fill in your API base URL (and Firebase config in the auth phase):
-   ```bash
-   cp web/.env.example web/.env
-   ```
+### 1. Database Setup (`db/`)
 
-## Running the Project Independently
+Ensure your MySQL / MariaDB server is running, then run the schema and seed scripts in order:
+
+```bash
+mysql -u root -p < db/schema.sql
+mysql -u root -p < db/seed.sql
+```
+
+*(Optional)* Inspect reference queries in [db/queries.sql](db/queries.sql) and table relationships in [db/er-diagram.md](db/er-diagram.md).
+
+### 2. Firebase Configuration
+
+1. In the [Firebase Console](https://console.firebase.google.com/), open your project and enable **Authentication → Sign-in method → Email/Password**.
+2. **Backend Service Account Key:**
+   - Go to **Project Settings → Service accounts → Generate new private key**.
+   - Save the downloaded JSON file locally as `api/serviceAccountKey.json` *(gitignored — never commit this file)*.
+3. **Frontend Web App Config:**
+   - Go to **Project Settings → General → Your apps → Web app** and copy your `firebaseConfig` values.
+
+### 3. Environment Files
+
+#### Backend (`api/.env`)
+
+Copy the template and update with your local settings:
+
+```bash
+cp api/.env.example api/.env
+```
+
+Key variables in `api/.env`:
+- `SERVER_PORT=8080`
+- `CORS_ALLOWED_ORIGINS=http://localhost:5173`
+- `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=employee_directory`, `DB_USERNAME=root`, `DB_PASSWORD=...`
+- `FIREBASE_ENABLED=true`
+- `FIREBASE_PROJECT_ID=your-firebase-project-id`
+- `GOOGLE_APPLICATION_CREDENTIALS=serviceAccountKey.json`
+
+#### Frontend (`web/.env`)
+
+Copy the template and fill in your Firebase Web App values:
+
+```bash
+cp web/.env.example web/.env
+```
+
+Key variables in `web/.env`:
+- `VITE_API_BASE_URL=http://localhost:8080`
+- `VITE_FIREBASE_API_KEY=...`
+- `VITE_FIREBASE_AUTH_DOMAIN=...`
+- `VITE_FIREBASE_PROJECT_ID=...`
+- `VITE_FIREBASE_STORAGE_BUCKET=...`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID=...`
+- `VITE_FIREBASE_APP_ID=...`
+
+---
+
+## Running the Application
 
 ### Backend (`api/`)
 
-From the `employee-directory/api` directory:
+From `employee-directory/api`:
 
 - **Windows (PowerShell / CMD):**
   ```powershell
@@ -56,25 +105,52 @@ From the `employee-directory/api` directory:
   ./mvnw spring-boot:run
   ```
 
-By default, the backend runs on `http://localhost:8080` (configurable via `SERVER_PORT`).
-
-> **Note:** Ensure your MySQL 8 server is running and the configured database exists (or configure credentials via environment variables) before starting the Spring Boot application.
+The API runs on `http://localhost:8080` by default.
 
 ### Frontend (`web/`)
 
-From the `employee-directory/web` directory:
+From `employee-directory/web`:
 
 ```bash
 npm install
 npm run dev
 ```
 
-By default, the Vite development server runs on `http://localhost:5173`.
+The Vite dev server runs on `http://localhost:5173`. Open it in your browser, register or sign in on `/login`, and manage the employee directory.
 
-## Current Project Status
+---
 
-This repository is currently an initialized project skeleton ready for phase-by-phase implementation:
-- Database schema and tables are not created yet.
-- REST APIs and business logic are not implemented yet.
-- React UI pages and components are not created yet.
-- Firebase authentication is not implemented yet.
+## Automated Tests & Code Checks
+
+### Backend Automated Tests (`api/`)
+
+Tests use an isolated in-memory **H2 database in MySQL compatibility mode** (`api/src/test/resources/application.properties`) with a mocked `FirebaseTokenVerifier`, so they run without requiring MySQL or `serviceAccountKey.json`:
+
+```powershell
+cd api
+.\mvnw.cmd test
+```
+
+### Frontend Lint & Production Build (`web/`)
+
+```bash
+cd web
+npm run lint
+npm run build
+```
+
+For end-to-end manual QA steps, see [docs/manual-testing-checklist.md](docs/manual-testing-checklist.md).
+
+---
+
+## REST API Summary
+
+All `/employees/**` and `/departments/**` endpoints require a valid Firebase ID token in the `Authorization: Bearer <token>` header (`OPTIONS` preflight requests are permitted without a token).
+
+| Method | Endpoint | Description | Success | Error Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/employees` | List employees (optional `?name=` and `?departmentId=`) | `200 OK` | `400`, `401` |
+| `GET` | `/employees/{id}` | Fetch a single employee profile with department | `200 OK` | `400`, `401`, `404` |
+| `POST` | `/employees` | Create a new employee (normalized email) | `201 Created` | `400`, `401`, `404`, `409` |
+| `PUT` | `/employees/{id}` | Update employee; records `employee_change` if department or job title changed | `200 OK` | `400`, `401`, `404`, `409` |
+| `GET` | `/departments` | List all departments sorted alphabetically | `200 OK` | `401` |

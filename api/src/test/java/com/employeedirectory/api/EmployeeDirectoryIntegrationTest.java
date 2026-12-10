@@ -58,8 +58,6 @@ class EmployeeDirectoryIntegrationTest {
     private Department humanResources;
     private Department finance;
     private Employee alice;
-    private Employee kasun;
-    private Employee nimali;
 
     @BeforeEach
     void setUp() {
@@ -78,9 +76,9 @@ class EmployeeDirectoryIntegrationTest {
 
         alice = saveEmployee("Alice Perera", "alice.perera@company.com", "Senior Engineer", engineering,
                 LocalDate.of(2022, 3, 14), EmployeeStatus.ACTIVE);
-        kasun = saveEmployee("Kasun Silva", "kasun.silva@company.com", "DevOps Engineer", engineering,
+        saveEmployee("Kasun Silva", "kasun.silva@company.com", "DevOps Engineer", engineering,
                 LocalDate.of(2023, 7, 1), EmployeeStatus.ACTIVE);
-        nimali = saveEmployee("Nimali Fernando", "nimali.fernando@company.com", "HR Manager", humanResources,
+        saveEmployee("Nimali Fernando", "nimali.fernando@company.com", "HR Manager", humanResources,
                 LocalDate.of(2021, 1, 18), EmployeeStatus.ACTIVE);
     }
 
