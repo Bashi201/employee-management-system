@@ -1,7 +1,10 @@
-# Environment variables (keep secrets out of version control)
+# Environment variables & Firebase service account keys (keep secrets out of version control)
 .env
 .env.*
 !.env.example
+serviceAccountKey.json
+*firebase-adminsdk*.json
+firebase-service-account*.json
 
 # OS generated files
 .DS_Store

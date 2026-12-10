@@ -1,0 +1,92 @@
+package com.employeedirectory.api.security;
+
+import com.employeedirectory.api.dto.ErrorResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Verifies Firebase ID tokens supplied via {@code Authorization: Bearer <token>}
+ * on protected API routes ({@code /employees/**} and {@code /departments/**}).
+ */
+@Component
+@Order(Ordered.LOWEST_PRECEDENCE - 10)
+public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
+
+    public static final String AUTHENTICATED_USER_ATTR = "firebaseUser";
+    private static final String BEARER_PREFIX = "Bearer ";
+
+    private final FirebaseTokenVerifier firebaseTokenVerifier;
+    private final ObjectMapper objectMapper;
+
+    public FirebaseAuthenticationFilter(
+            FirebaseTokenVerifier firebaseTokenVerifier,
+            ObjectMapper objectMapper
+    ) {
+        this.firebaseTokenVerifier = firebaseTokenVerifier;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        if (HttpMethod.OPTIONS.matches(request.getMethod())) {
+            return true;
+        }
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        return !(path.equals("/employees")
+                || path.startsWith("/employees/")
+                || path.equals("/departments")
+                || path.startsWith("/departments/"));
+    }
+
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
+        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+            writeUnauthorized(response, "Missing or invalid Authorization Bearer token.");
+            return;
+        }
+
+        String token = authHeader.substring(BEARER_PREFIX.length()).trim();
+        if (token.isEmpty()) {
+            writeUnauthorized(response, "Authorization Bearer token must not be empty.");
+            return;
+        }
+
+        try {
+            VerifiedFirebaseUser user = firebaseTokenVerifier.verify(token);
+            request.setAttribute(AUTHENTICATED_USER_ATTR, user);
+            filterChain.doFilter(request, response);
+        } catch (InvalidFirebaseTokenException ex) {
+            writeUnauthorized(response, ex.getMessage());
+        }
+    }
+
+    private void writeUnauthorized(HttpServletResponse response, String message) throws IOException {
+        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        ErrorResponse error = ErrorResponse.of(HttpStatus.UNAUTHORIZED, message);
+        objectMapper.writeValue(response.getWriter(), error);
+    }
+}
