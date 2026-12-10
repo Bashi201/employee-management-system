@@ -2,7 +2,9 @@ package com.employeedirectory.api;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -16,6 +18,9 @@ import com.employeedirectory.api.entity.EmployeeStatus;
 import com.employeedirectory.api.repository.DepartmentRepository;
 import com.employeedirectory.api.repository.EmployeeChangeRepository;
 import com.employeedirectory.api.repository.EmployeeRepository;
+import com.employeedirectory.api.security.FirebaseTokenVerifier;
+import com.employeedirectory.api.security.InvalidFirebaseTokenException;
+import com.employeedirectory.api.security.VerifiedFirebaseUser;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,12 +28,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class EmployeeDirectoryIntegrationTest {
+
+    private static final String VALID_AUTH_HEADER = "Bearer valid-token";
 
     @Autowired
     private MockMvc mockMvc;
@@ -42,6 +51,9 @@ class EmployeeDirectoryIntegrationTest {
     @Autowired
     private EmployeeChangeRepository employeeChangeRepository;
 
+    @MockitoBean
+    private FirebaseTokenVerifier firebaseTokenVerifier;
+
     private Department engineering;
     private Department humanResources;
     private Department finance;
@@ -51,6 +63,11 @@ class EmployeeDirectoryIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        when(firebaseTokenVerifier.verify("valid-token"))
+                .thenReturn(new VerifiedFirebaseUser("uid-test", "hr.admin@company.com"));
+        when(firebaseTokenVerifier.verify("invalid-token"))
+                .thenThrow(new InvalidFirebaseTokenException("Invalid or expired Firebase ID token."));
+
         employeeChangeRepository.deleteAll();
         employeeRepository.deleteAll();
         departmentRepository.deleteAll();
@@ -86,8 +103,40 @@ class EmployeeDirectoryIntegrationTest {
     }
 
     @Test
-    void listDepartmentsReturnsAlphabeticallySortedDepartments() throws Exception {
+    void protectedEndpointsRejectMissingOrInvalidTokensAndAllowOptionsPreflight() throws Exception {
+        // Missing token on /employees -> 401
+        mockMvc.perform(get("/employees")
+                        .header("Origin", "http://localhost:5173"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(jsonPath("$.status").value(401));
+
+        // Missing token on /departments -> 401
         mockMvc.perform(get("/departments"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        // Invalid token on POST /employees -> 401
+        mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid or expired Firebase ID token."));
+
+        // OPTIONS preflight without token -> 200 OK
+        mockMvc.perform(options("/employees")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void listDepartmentsReturnsAlphabeticallySortedDepartments() throws Exception {
+        mockMvc.perform(get("/departments")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].departmentName").value("Engineering"))
@@ -98,7 +147,8 @@ class EmployeeDirectoryIntegrationTest {
     @Test
     void listEmployeesSupportsAllSearchFilterAndCombinedQueries() throws Exception {
         // List all
-        mockMvc.perform(get("/employees"))
+        mockMvc.perform(get("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].name").value("Alice Perera"))
@@ -106,14 +156,18 @@ class EmployeeDirectoryIntegrationTest {
                 .andExpect(jsonPath("$[2].name").value("Nimali Fernando"));
 
         // Search by name (case-insensitive partial match)
-        mockMvc.perform(get("/employees").param("name", "ALI"))
+        mockMvc.perform(get("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
+                        .param("name", "ALI"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].name").value("Alice Perera"))
                 .andExpect(jsonPath("$[1].name").value("Nimali Fernando"));
 
         // Filter by department
-        mockMvc.perform(get("/employees").param("departmentId", engineering.getDepartmentId().toString()))
+        mockMvc.perform(get("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
+                        .param("departmentId", engineering.getDepartmentId().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].name").value("Alice Perera"))
@@ -121,6 +175,7 @@ class EmployeeDirectoryIntegrationTest {
 
         // Combined name search + department filter
         mockMvc.perform(get("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .param("name", "ali")
                         .param("departmentId", humanResources.getDepartmentId().toString()))
                 .andExpect(status().isOk())
@@ -130,13 +185,15 @@ class EmployeeDirectoryIntegrationTest {
 
     @Test
     void getEmployeeByIdReturns200And404WhenMissing() throws Exception {
-        mockMvc.perform(get("/employees/{id}", alice.getEmployeeId()))
+        mockMvc.perform(get("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.employeeId").value(alice.getEmployeeId()))
                 .andExpect(jsonPath("$.email").value("alice.perera@company.com"))
                 .andExpect(jsonPath("$.departmentName").value("Engineering"));
 
-        mockMvc.perform(get("/employees/{id}", 99999L))
+        mockMvc.perform(get("/employees/{id}", 99999L)
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
@@ -156,6 +213,7 @@ class EmployeeDirectoryIntegrationTest {
                 """.formatted(finance.getDepartmentId());
 
         mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validPayload))
                 .andExpect(status().isCreated())
@@ -178,6 +236,7 @@ class EmployeeDirectoryIntegrationTest {
                 """;
 
         mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidPayload))
                 .andExpect(status().isBadRequest())
@@ -198,6 +257,7 @@ class EmployeeDirectoryIntegrationTest {
                 """.formatted(engineering.getDepartmentId());
 
         mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(duplicatePayload))
                 .andExpect(status().isConflict())
@@ -219,6 +279,7 @@ class EmployeeDirectoryIntegrationTest {
                 """.formatted(engineering.getDepartmentId());
 
         mockMvc.perform(put("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(nonAuditUpdate))
                 .andExpect(status().isOk())
@@ -240,6 +301,7 @@ class EmployeeDirectoryIntegrationTest {
                 """.formatted(finance.getDepartmentId());
 
         mockMvc.perform(put("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(conflictUpdate))
                 .andExpect(status().isConflict())
@@ -260,6 +322,7 @@ class EmployeeDirectoryIntegrationTest {
                 """.formatted(engineering.getDepartmentId());
 
         mockMvc.perform(put("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(titleUpdate))
                 .andExpect(status().isOk())
@@ -278,6 +341,7 @@ class EmployeeDirectoryIntegrationTest {
                 """.formatted(finance.getDepartmentId());
 
         mockMvc.perform(put("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(departmentUpdate))
                 .andExpect(status().isOk())

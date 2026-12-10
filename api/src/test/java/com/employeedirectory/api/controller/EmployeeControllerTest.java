@@ -18,13 +18,18 @@ import com.employeedirectory.api.entity.EmployeeStatus;
 import com.employeedirectory.api.exception.DuplicateEmailException;
 import com.employeedirectory.api.exception.GlobalExceptionHandler;
 import com.employeedirectory.api.exception.ResourceNotFoundException;
+import com.employeedirectory.api.security.FirebaseTokenVerifier;
+import com.employeedirectory.api.security.InvalidFirebaseTokenException;
+import com.employeedirectory.api.security.VerifiedFirebaseUser;
 import com.employeedirectory.api.service.EmployeeService;
 import java.time.LocalDate;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,6 +43,17 @@ class EmployeeControllerTest {
 
     @MockitoBean
     private EmployeeService employeeService;
+
+    @MockitoBean
+    private FirebaseTokenVerifier firebaseTokenVerifier;
+
+    @BeforeEach
+    void setUpAuth() {
+        when(firebaseTokenVerifier.verify("valid-token"))
+                .thenReturn(new VerifiedFirebaseUser("uid-123", "hr@company.com"));
+        when(firebaseTokenVerifier.verify("expired-token"))
+                .thenThrow(new InvalidFirebaseTokenException("Invalid or expired Firebase ID token."));
+    }
 
     private static EmployeeResponse sampleEmployee() {
         return new EmployeeResponse(
@@ -53,12 +69,29 @@ class EmployeeControllerTest {
     }
 
     @Test
+    void getEmployeesReturns401WhenTokenMissingOrInvalid() throws Exception {
+        mockMvc.perform(get("/employees")
+                        .header("Origin", "http://localhost:5173"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.error").value("Unauthorized"));
+
+        mockMvc.perform(get("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer expired-token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid or expired Firebase ID token."));
+    }
+
+    @Test
     void getEmployeesReturnsListAndForwardsOptionalParams() throws Exception {
         when(employeeService.getEmployees("alice", 1L)).thenReturn(List.of(sampleEmployee()));
 
         mockMvc.perform(get("/employees")
                         .param("name", "alice")
                         .param("departmentId", "1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
                         .header("Origin", "http://localhost:5173"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
@@ -73,7 +106,8 @@ class EmployeeControllerTest {
     void getEmployeeByIdReturnsEmployee() throws Exception {
         when(employeeService.getEmployeeById(1L)).thenReturn(sampleEmployee());
 
-        mockMvc.perform(get("/employees/1"))
+        mockMvc.perform(get("/employees/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("alice.perera@company.com"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
@@ -84,7 +118,8 @@ class EmployeeControllerTest {
         when(employeeService.getEmployeeById(999L))
                 .thenThrow(new ResourceNotFoundException("Employee not found with id: 999"));
 
-        mockMvc.perform(get("/employees/999"))
+        mockMvc.perform(get("/employees/999")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Employee not found with id: 999"));
@@ -116,6 +151,7 @@ class EmployeeControllerTest {
                 """;
 
         mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isCreated())
@@ -138,6 +174,7 @@ class EmployeeControllerTest {
                 """;
 
         mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidPayload))
                 .andExpect(status().isBadRequest())
@@ -163,6 +200,7 @@ class EmployeeControllerTest {
                 """;
 
         mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isConflict())
@@ -195,6 +233,7 @@ class EmployeeControllerTest {
                 """;
 
         mockMvc.perform(put("/employees/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isOk())
@@ -203,7 +242,7 @@ class EmployeeControllerTest {
     }
 
     @Test
-    void corsPreflightAllowsViteOrigin() throws Exception {
+    void corsPreflightAllowsViteOriginWithoutAuthentication() throws Exception {
         mockMvc.perform(options("/employees")
                         .header("Origin", "http://localhost:5173")
                         .header("Access-Control-Request-Method", "POST"))
