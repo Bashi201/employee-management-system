@@ -1,18 +1,15 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-
-const NAV_ITEMS = [
-  { to: '/employees', label: 'Employee Directory', end: true },
-  { to: '/employees/new', label: 'Add Employee', end: true },
-];
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
 /**
  * Shared HR dashboard shell with a responsive navy sidebar and main content container.
  */
 export default function DashboardLayout({ userEmail = null, onSignOut = null, children = null }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
 
   const closeSidebar = () => setSidebarOpen(false);
+  const isDirectoryActive = location.pathname === '/' || location.pathname === '/employees';
 
   return (
     <div className="dashboard-shell">
@@ -30,17 +27,22 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
 
         <nav className="sidebar-nav">
           <div className="sidebar-section-label">Workspace</div>
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
-              onClick={closeSidebar}
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          <NavLink
+            to="/"
+            end
+            className={() => `sidebar-link${isDirectoryActive ? ' active' : ''}`}
+            onClick={closeSidebar}
+          >
+            Employee Directory
+          </NavLink>
+          <NavLink
+            to="/employees/new"
+            end
+            className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+            onClick={closeSidebar}
+          >
+            Add Employee
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">

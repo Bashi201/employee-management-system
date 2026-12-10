@@ -592,3 +592,231 @@ a:hover {
   flex-direction: column;
   gap: var(--space-4);
 }
+
+/* Dashboard Summary Cards */
+.summary-grid {
+  margin-bottom: var(--space-5);
+}
+
+.summary-card {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.summary-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.summary-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.summary-value {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  line-height: 1.1;
+}
+
+.summary-meta {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* Filter Toolbar */
+.filter-card {
+  margin-bottom: var(--space-5);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(200px, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input-wrap .form-input {
+  padding-right: 4.25rem;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.5rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-clear-btn:hover {
+  background-color: var(--color-border);
+  color: var(--color-text);
+}
+
+/* Employee Directory Table & Mobile Card Views */
+.employee-cards-view {
+  display: none;
+}
+
+.employee-table-view {
+  display: block;
+}
+
+.employee-name-link {
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+.employee-name-link:hover {
+  color: var(--color-accent);
+}
+
+.employee-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.employee-card {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.employee-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.employee-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.employee-card-subtitle {
+  margin-top: 0.15rem;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+}
+
+.employee-card-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+  font-size: 0.84rem;
+}
+
+.employee-card-meta-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.employee-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Loading & Empty States */
+.loading-panel {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.skeleton-row {
+  height: 18px;
+  border-radius: var(--radius-sm);
+  background-color: #e2e8f0;
+}
+
+.skeleton-row.short {
+  width: 45%;
+}
+
+.skeleton-row.medium {
+  width: 72%;
+}
+
+.empty-state {
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.empty-state-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+}
+
+.empty-state-text {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  max-width: 420px;
+}
+
+@media (max-width: 900px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .employee-table-view {
+    display: none;
+  }
+
+  .employee-cards-view {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .employee-card-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

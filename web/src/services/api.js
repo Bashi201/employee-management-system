@@ -101,7 +101,10 @@ export async function apiRequest(path, options = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
-  } catch {
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
     throw new ApiError({
       status: 0,
       error: 'Network Error',

@@ -3,6 +3,7 @@ import DashboardLayout from './components/DashboardLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './context/authContext.js';
+import EmployeeDashboardPage from './pages/EmployeeDashboardPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 
 function RoutePlaceholder({ title, description }) {
@@ -18,7 +19,7 @@ function RoutePlaceholder({ title, description }) {
       <div className="card">
         <div className="card-body">
           <div className="alert alert-info">
-            Authentication and layout shell are ready. This view will be implemented in the upcoming UI phases.
+            This view will be implemented in the upcoming UI phases.
           </div>
         </div>
       </div>
@@ -45,17 +46,9 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Navigate to="/employees" replace />} />
             <Route element={<AuthenticatedDashboard />}>
-              <Route
-                path="/employees"
-                element={
-                  <RoutePlaceholder
-                    title="Employee Directory"
-                    description="Search, filter, and browse employee records across departments."
-                  />
-                }
-              />
+              <Route path="/" element={<EmployeeDashboardPage />} />
+              <Route path="/employees" element={<EmployeeDashboardPage />} />
               <Route
                 path="/employees/new"
                 element={
@@ -85,7 +78,7 @@ export default function App() {
               />
             </Route>
           </Route>
-          <Route path="*" element={<Navigate to="/employees" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
