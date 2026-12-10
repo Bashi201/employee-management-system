@@ -41,14 +41,17 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        // Skip token check for CORS preflight OPTIONS requests
         if (HttpMethod.OPTIONS.matches(request.getMethod())) {
             return true;
         }
+        // Strip context path if deployed under a subpath
         String path = request.getRequestURI();
         String contextPath = request.getContextPath();
         if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
             path = path.substring(contextPath.length());
         }
+        // Only protect /employees and /departments routes
         return !(path.equals("/employees")
                 || path.startsWith("/employees/")
                 || path.equals("/departments")
@@ -61,12 +64,14 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        // Expect "Authorization: Bearer <token>" header
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
             writeUnauthorized(response, "Missing or invalid Authorization Bearer token.");
             return;
         }
 
+        // Reject blank tokens after the "Bearer " prefix
         String token = authHeader.substring(BEARER_PREFIX.length()).trim();
         if (token.isEmpty()) {
             writeUnauthorized(response, "Authorization Bearer token must not be empty.");
@@ -74,6 +79,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
+            // Verify JWT, attach user info to request, and continue to controller
             VerifiedFirebaseUser user = firebaseTokenVerifier.verify(token);
             request.setAttribute(AUTHENTICATED_USER_ATTR, user);
             filterChain.doFilter(request, response);
@@ -82,6 +88,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
+    // Write JSON 401 response directly since filters run before Spring MVC handlers
     private void writeUnauthorized(HttpServletResponse response, String message) throws IOException {
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

@@ -10,8 +10,10 @@ export default function EmployeeList({
   hasActiveFilters = false,
   onResetFilters = null,
 }) {
+  // Show skeleton rows while fetching employees
   if (loading) {
-    return (
+    // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
+  return (
       <div className="card loading-panel" role="status" aria-label="Loading employees">
         <div className="skeleton-row short" />
         <div className="skeleton-row" />
@@ -21,8 +23,10 @@ export default function EmployeeList({
     );
   }
 
+  // Show context-aware empty state (no filter match vs. empty directory)
   if (!employees || employees.length === 0) {
-    return (
+    // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
+  return (
       <div className="card empty-state">
         <h2 className="empty-state-title">
           {hasActiveFilters ? 'No matching employees found' : 'No employees yet'}
@@ -45,6 +49,7 @@ export default function EmployeeList({
     );
   }
 
+  // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
   return (
     <>
       <div className="card employee-table-view">
@@ -64,7 +69,8 @@ export default function EmployeeList({
             <tbody>
               {employees.map((employee) => {
                 const isActive = employee.status === 'ACTIVE';
-                return (
+                // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
+  return (
                   <tr key={employee.employeeId}>
                     <td>
                       <Link

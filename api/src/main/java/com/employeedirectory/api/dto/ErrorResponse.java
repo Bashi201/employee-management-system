@@ -17,6 +17,7 @@ public record ErrorResponse(
         Map<String, String> fieldErrors
 ) {
 
+    // Factory for standard API errors (no fieldErrors map)
     public static ErrorResponse of(HttpStatus status, String message) {
         return new ErrorResponse(
                 LocalDateTime.now(),
@@ -27,6 +28,7 @@ public record ErrorResponse(
         );
     }
 
+    // Factory for 400 validation errors with per-field messages
     public static ErrorResponse validation(String message, Map<String, String> fieldErrors) {
         return new ErrorResponse(
                 LocalDateTime.now(),

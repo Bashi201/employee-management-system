@@ -20,6 +20,7 @@ const PLACEHOLDER_VALUES = new Set([
   'your_app_id',
 ]);
 
+// Ensure an env value is present and not still set to a template placeholder
 function isConfiguredValue(value) {
   return Boolean(value) && !PLACEHOLDER_VALUES.has(value);
 }
@@ -34,6 +35,7 @@ export const firebaseConfigError = isFirebaseConfigured
   ? null
   : 'Firebase Web SDK is not configured. Add your VITE_FIREBASE_* values in web/.env and restart Vite.';
 
+// Initialize Firebase once (reusing existing app during Vite HMR)
 export const firebaseApp = isFirebaseConfigured
   ? getApps().length > 0
     ? getApp()

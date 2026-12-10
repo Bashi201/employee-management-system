@@ -19,6 +19,7 @@ export function AuthProvider({ children }) {
       return undefined;
     }
 
+    // Supply fresh Firebase ID tokens to the API client for every request
     setAuthTokenProvider(async () => {
       if (!auth.currentUser) {
         return null;
@@ -26,17 +27,20 @@ export function AuthProvider({ children }) {
       return auth.currentUser.getIdToken();
     });
 
+    // Subscribe to login/logout state changes from Firebase
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       setLoading(false);
     });
 
+    // Clean up listener and token hook on unmount
     return () => {
       unsubscribe();
       setAuthTokenProvider(null);
     };
   }, []);
 
+  // Sign in an existing user with email and password
   const login = useCallback(async (email, password) => {
     if (!auth) {
       throw new Error(firebaseConfigError);
@@ -45,6 +49,7 @@ export function AuthProvider({ children }) {
     return credential.user;
   }, []);
 
+  // Register a new user account in Firebase Auth
   const register = useCallback(async (email, password) => {
     if (!auth) {
       throw new Error(firebaseConfigError);
@@ -53,6 +58,7 @@ export function AuthProvider({ children }) {
     return credential.user;
   }, []);
 
+  // Sign out the current Firebase user
   const logout = useCallback(async () => {
     if (!auth) {
       return;
@@ -60,6 +66,7 @@ export function AuthProvider({ children }) {
     await signOut(auth);
   }, []);
 
+  // Return current user's JWT (optionally forcing a refresh)
   const getIdToken = useCallback(async (forceRefresh = false) => {
     if (!auth?.currentUser) {
       return null;
@@ -67,6 +74,7 @@ export function AuthProvider({ children }) {
     return auth.currentUser.getIdToken(forceRefresh);
   }, []);
 
+  // Memoize context value to prevent unnecessary consumer re-renders
   const value = useMemo(
     () => ({
       currentUser,

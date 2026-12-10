@@ -9,6 +9,7 @@ import {
 } from '../services/api.js';
 
 export default function EmployeeFormPage() {
+  // Reuse this page for both Create (/employees/new) and Edit (/employees/:id/edit)
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -30,10 +31,12 @@ export default function EmployeeFormPage() {
   const [serverError, setServerError] = useState('');
   const [serverFieldErrors, setServerFieldErrors] = useState(null);
 
+  // Derive loading flags from completed keys vs. current route/retry state
   const editRequestKey = isEdit ? `${id}|${reloadNonce}` : 'new';
   const departmentsLoading = departmentsState.loadedNonce !== reloadNonce;
   const employeeLoading = isEdit && employeeState.loadedKey !== editRequestKey;
 
+  // Load departments for the form dropdown
   useEffect(() => {
     const controller = new AbortController();
 
@@ -58,6 +61,7 @@ export default function EmployeeFormPage() {
     return () => controller.abort();
   }, [reloadNonce]);
 
+  // Load existing employee data only in edit mode
   useEffect(() => {
     if (!isEdit) {
       return undefined;
@@ -88,6 +92,7 @@ export default function EmployeeFormPage() {
     return () => controller.abort();
   }, [id, isEdit, editRequestKey]);
 
+  // Clear a single server-returned field error once the user edits that input
   const handleClearServerFieldError = (field) => {
     if (!serverFieldErrors || !serverFieldErrors[field]) {
       return;
@@ -102,6 +107,7 @@ export default function EmployeeFormPage() {
     });
   };
 
+  // Submit via PUT (edit) or POST (create), then navigate to the employee profile
   const handleSubmit = async (payload) => {
     setSubmitting(true);
     setServerError('');
@@ -116,6 +122,7 @@ export default function EmployeeFormPage() {
         navigate(`/employees/${created.employeeId}`, { replace: true });
       }
     } catch (err) {
+      // Map 400 fieldErrors or 409 duplicate-email conflict back to form inputs
       setServerError(err?.message || 'Failed to save employee.');
       if (err?.status === 400 && err?.fieldErrors) {
         setServerFieldErrors(err.fieldErrors);

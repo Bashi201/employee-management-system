@@ -27,6 +27,7 @@ export class ApiError extends Error {
   }
 }
 
+// Read API base URL from Vite env (default localhost) and trim trailing slashes
 export function getApiBaseUrl() {
   const configured = import.meta.env.VITE_API_BASE_URL;
   const base = configured && configured.trim() ? configured.trim() : DEFAULT_API_BASE_URL;
@@ -47,6 +48,7 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
+// Resolve Firebase ID token: explicit arg -> custom provider -> signed-in user
 async function resolveIdToken(explicitToken) {
   if (explicitToken) {
     return explicitToken;
@@ -63,6 +65,7 @@ async function resolveIdToken(explicitToken) {
   return null;
 }
 
+// Safely parse JSON response; return null for empty or non-JSON bodies
 async function parseJsonSafely(response) {
   const text = await response.text();
   if (!text) {
@@ -84,10 +87,12 @@ export async function apiRequest(path, options = {}) {
   const url = `${getApiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`;
 
   const requestHeaders = new Headers(headers);
+  // Default to JSON Content-Type when sending a request body
   if (body !== undefined && !requestHeaders.has('Content-Type')) {
     requestHeaders.set('Content-Type', 'application/json');
   }
 
+  // Attach Firebase Bearer token if available
   const idToken = await resolveIdToken(token);
   if (idToken) {
     requestHeaders.set('Authorization', `Bearer ${idToken}`);
@@ -102,6 +107,7 @@ export async function apiRequest(path, options = {}) {
       signal,
     });
   } catch (err) {
+    // Re-throw request cancellations as-is; wrap network failures in ApiError
     if (err?.name === 'AbortError') {
       throw err;
     }
@@ -123,6 +129,7 @@ export async function apiRequest(path, options = {}) {
       timestamp: payload?.timestamp ?? null,
     });
 
+    // Notify global 401 listener (e.g., session timeout handler) before throwing
     if (response.status === 401 && typeof unauthorizedHandler === 'function') {
       unauthorizedHandler(apiError);
     }
@@ -133,6 +140,7 @@ export async function apiRequest(path, options = {}) {
   return payload;
 }
 
+// Fetch employees with optional name search and department filter query params
 export function getEmployees({ name, departmentId } = {}, options = {}) {
   const params = new URLSearchParams();
   if (name && name.trim()) {
@@ -145,10 +153,12 @@ export function getEmployees({ name, departmentId } = {}, options = {}) {
   return apiRequest(query ? `/employees?${query}` : '/employees', options);
 }
 
+// Fetch a single employee profile by ID
 export function getEmployeeById(employeeId, options = {}) {
   return apiRequest(`/employees/${employeeId}`, options);
 }
 
+// Create a new employee record
 export function createEmployee(employeeData, options = {}) {
   return apiRequest('/employees', {
     ...options,
@@ -157,6 +167,7 @@ export function createEmployee(employeeData, options = {}) {
   });
 }
 
+// Update an existing employee record
 export function updateEmployee(employeeId, employeeData, options = {}) {
   return apiRequest(`/employees/${employeeId}`, {
     ...options,
@@ -165,6 +176,7 @@ export function updateEmployee(employeeId, employeeData, options = {}) {
   });
 }
 
+// Fetch all company departments for filters and dropdowns
 export function getDepartments(options = {}) {
   return apiRequest('/departments', options);
 }

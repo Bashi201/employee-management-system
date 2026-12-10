@@ -25,6 +25,7 @@ export default function EmployeeDashboardPage() {
     queryKey: null,
   });
 
+  // Derive loading flags by comparing last completed key/nonce against current state
   const activeQueryKey = `${debouncedSearch}|${selectedDepartmentId}|${reloadNonce}`;
   const departmentsLoading = departmentsState.loadedNonce !== reloadNonce;
   const employeesLoading = employeesState.queryKey !== activeQueryKey;
@@ -99,6 +100,7 @@ export default function EmployeeDashboardPage() {
   const employees = employeesState.data;
   const errorMessage = employeesState.error || departmentsState.error;
 
+  // Count total, active, and inactive employees for summary cards
   const { totalCount, activeCount, inactiveCount } = useMemo(() => {
     let active = 0;
     let inactive = 0;
@@ -118,6 +120,7 @@ export default function EmployeeDashboardPage() {
 
   const hasActiveFilters = Boolean(searchTerm.trim() || selectedDepartmentId);
 
+  // Update search text; clear debounced query immediately when input is emptied
   const handleSearchChange = (nextValue) => {
     setSearchTerm(nextValue);
     if (!nextValue.trim()) {
@@ -125,6 +128,7 @@ export default function EmployeeDashboardPage() {
     }
   };
 
+  // Clear all search and department filters at once
   const handleResetFilters = () => {
     setSearchTerm('');
     setDebouncedSearch('');

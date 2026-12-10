@@ -8,7 +8,9 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
+  // Close mobile drawer when backdrop or nav link is clicked
   const closeSidebar = () => setSidebarOpen(false);
+  // Highlight Directory link on both '/' and '/employees'
   const isDirectoryActive = location.pathname === '/' || location.pathname === '/employees';
 
   return (

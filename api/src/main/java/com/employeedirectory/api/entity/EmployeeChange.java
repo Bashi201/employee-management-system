@@ -46,6 +46,7 @@ public class EmployeeChange {
     public EmployeeChange() {
     }
 
+    // Auto-fill timestamp right before INSERT if caller left it null
     @PrePersist
     void assignTimestampIfMissing() {
         if (this.changedAt == null) {

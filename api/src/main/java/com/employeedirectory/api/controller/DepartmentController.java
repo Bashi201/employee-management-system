@@ -21,6 +21,7 @@ public class DepartmentController {
         this.departmentService = departmentService;
     }
 
+    // Return all departments sorted alphabetically for dropdowns/filters
     @GetMapping
     public ResponseEntity<List<DepartmentResponse>> getAllDepartments() {
         return ResponseEntity.ok(departmentService.getAllDepartments());

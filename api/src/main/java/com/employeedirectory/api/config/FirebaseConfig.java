@@ -31,6 +31,7 @@ public class FirebaseConfig {
             @Value("${app.firebase.project-id:}") String projectId,
             @Value("${app.firebase.credentials-path:}") String credentialsPath
     ) throws IOException {
+        // Reuse existing app instance if already initialized (e.g., restarts/tests)
         if (!FirebaseApp.getApps().isEmpty()) {
             return FirebaseApp.getInstance();
         }
@@ -39,6 +40,7 @@ public class FirebaseConfig {
         FirebaseOptions.Builder optionsBuilder = FirebaseOptions.builder()
                 .setCredentials(credentials);
 
+        // Apply explicit project ID when configured separately from credentials
         if (projectId != null && !projectId.isBlank()) {
             optionsBuilder.setProjectId(projectId.trim());
         }
@@ -48,6 +50,7 @@ public class FirebaseConfig {
 
     @Bean
     public FirebaseTokenVerifier firebaseTokenVerifier(FirebaseApp firebaseApp) {
+        // Verify Firebase JWT and map SDK errors to our 401 exception
         return idToken -> {
             try {
                 FirebaseToken decoded = FirebaseAuth.getInstance().verifyIdToken(idToken);
@@ -59,6 +62,7 @@ public class FirebaseConfig {
     }
 
     private GoogleCredentials loadCredentials(String credentialsPath) throws IOException {
+        // Use explicit service-account JSON if set; otherwise fall back to ADC
         if (credentialsPath != null && !credentialsPath.isBlank()) {
             Path path = Path.of(credentialsPath.trim());
             if (!Files.exists(path)) {

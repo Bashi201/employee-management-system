@@ -8,6 +8,7 @@ export default function ProtectedRoute({ children = null }) {
   const { currentUser, loading } = useAuth();
   const location = useLocation();
 
+  // Wait for Firebase session check before redirecting
   if (loading) {
     return (
       <div className="auth-page">
@@ -20,6 +21,7 @@ export default function ProtectedRoute({ children = null }) {
     );
   }
 
+  // Redirect unauthenticated users to /login while preserving intended route
   if (!currentUser) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }

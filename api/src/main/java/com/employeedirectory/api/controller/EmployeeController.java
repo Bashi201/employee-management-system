@@ -30,6 +30,7 @@ public class EmployeeController {
         this.employeeService = employeeService;
     }
 
+    // List employees with optional name search and department filter
     @GetMapping
     public ResponseEntity<List<EmployeeResponse>> getEmployees(
             @RequestParam(required = false) String name,
@@ -38,11 +39,13 @@ public class EmployeeController {
         return ResponseEntity.ok(employeeService.getEmployees(name, departmentId));
     }
 
+    // Fetch a single employee profile by ID
     @GetMapping("/{id}")
     public ResponseEntity<EmployeeResponse> getEmployeeById(@PathVariable Long id) {
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
+    // Validate input, create employee, and return 201 Created with Location header
     @PostMapping
     public ResponseEntity<EmployeeResponse> createEmployee(@Valid @RequestBody EmployeeRequest request) {
         EmployeeResponse created = employeeService.createEmployee(request);
@@ -53,6 +56,7 @@ public class EmployeeController {
         return ResponseEntity.created(location).body(created);
     }
 
+    // Validate input and update an existing employee record
     @PutMapping("/{id}")
     public ResponseEntity<EmployeeResponse> updateEmployee(
             @PathVariable Long id,

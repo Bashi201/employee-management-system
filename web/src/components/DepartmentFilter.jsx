@@ -16,6 +16,7 @@ export default function DepartmentFilter({
   const [fetching, setFetching] = useState(controlledDepartments === null);
 
   useEffect(() => {
+    // Skip self-fetching when parent supplies departments via props
     if (controlledDepartments !== null) {
       return undefined;
     }
@@ -26,6 +27,7 @@ export default function DepartmentFilter({
         setFetchedDepartments(Array.isArray(data) ? data : []);
       })
       .catch((error) => {
+        // Ignore expected cancellations on unmount
         if (error.name !== 'AbortError') {
           setFetchedDepartments([]);
         }
@@ -39,6 +41,7 @@ export default function DepartmentFilter({
     return () => controller.abort();
   }, [controlledDepartments]);
 
+  // Prefer parent-controlled props when provided
   const departments = controlledDepartments ?? fetchedDepartments;
   const isLoading = controlledDepartments !== null ? controlledLoading : fetching;
 

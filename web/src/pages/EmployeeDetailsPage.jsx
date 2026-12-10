@@ -14,9 +14,11 @@ export default function EmployeeDetailsPage() {
     loadedKey: null,
   });
 
+  // Derive loading state by comparing completed requestKey against current route ID + retry count
   const requestKey = `${id}|${reloadNonce}`;
   const loading = state.loadedKey !== requestKey;
 
+  // Fetch employee profile whenever ID changes or user clicks Retry
   useEffect(() => {
     const controller = new AbortController();
 

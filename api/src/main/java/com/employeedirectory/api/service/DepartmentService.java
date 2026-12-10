@@ -19,6 +19,7 @@ public class DepartmentService {
         this.departmentRepository = departmentRepository;
     }
 
+    // Read-only lookup: fetch sorted departments and convert to DTOs
     @Transactional(readOnly = true)
     public List<DepartmentResponse> getAllDepartments() {
         return departmentRepository.findAllByOrderByDepartmentNameAsc()
@@ -27,6 +28,7 @@ public class DepartmentService {
                 .toList();
     }
 
+    // Map Department JPA entity to API response record
     private DepartmentResponse toResponse(Department department) {
         return new DepartmentResponse(
                 department.getDepartmentId(),

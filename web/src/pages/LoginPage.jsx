@@ -17,16 +17,19 @@ export default function LoginPage() {
   const isRegisterMode = mode === 'register';
   const redirectTarget = location.state?.from?.pathname || '/employees';
 
+  // Redirect already-authenticated users to their intended page (or /employees)
   if (!loading && currentUser) {
     return <Navigate to={redirectTarget} replace />;
   }
 
+  // Clear stale errors and confirm-password when switching Sign In / Register tabs
   const handleModeSwitch = (nextMode) => {
     setMode(nextMode);
     setErrorMessage('');
     setConfirmPassword('');
   };
 
+  // Validate inputs, call Firebase login/register, and navigate on success
   const handleSubmit = async (event) => {
     event.preventDefault();
     setErrorMessage('');
@@ -42,6 +45,7 @@ export default function LoginPage() {
       return;
     }
 
+    // Extra password confirmation checks only needed during registration
     if (isRegisterMode) {
       if (password.length < 6) {
         setErrorMessage('Password must be at least 6 characters long.');

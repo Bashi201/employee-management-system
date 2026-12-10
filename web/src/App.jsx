@@ -8,6 +8,7 @@ import EmployeeDetailsPage from './pages/EmployeeDetailsPage.jsx';
 import EmployeeFormPage from './pages/EmployeeFormPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 
+// Connects DashboardLayout's sign-out button to auth state and router
 function AuthenticatedDashboard() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ function AuthenticatedDashboard() {
   return <DashboardLayout userEmail={currentUser?.email || 'Authenticated User'} onSignOut={handleLogout} />;
 }
 
+// App router: /login is public, all directory routes require authentication
 export default function App() {
   return (
     <AuthProvider>

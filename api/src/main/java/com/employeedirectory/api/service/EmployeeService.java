@@ -39,6 +39,7 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public List<EmployeeResponse> getEmployees(String name, Long departmentId) {
+        // Convert blank search input to null so the query skips the name filter
         String normalizedName = (name == null || name.isBlank()) ? null : name.trim();
         return employeeRepository.searchEmployees(normalizedName, departmentId)
                 .stream()
@@ -48,6 +49,7 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public EmployeeResponse getEmployeeById(Long employeeId) {
+        // Fetch with department joined since open-in-view is disabled
         Employee employee = employeeRepository.findByIdWithDepartment(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
         return toResponse(employee);
@@ -55,11 +57,13 @@ public class EmployeeService {
 
     @Transactional
     public EmployeeResponse createEmployee(EmployeeRequest request) {
+        // Normalize email first and reject duplicates case-insensitively
         String normalizedEmail = normalizeEmail(request.email());
         if (employeeRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new DuplicateEmailException(normalizedEmail);
         }
 
+        // Verify the department exists before saving the new employee
         Department department = findDepartmentOrThrow(request.departmentId());
         Employee employee = new Employee();
         applyRequest(employee, request, normalizedEmail, department);
@@ -73,6 +77,7 @@ public class EmployeeService {
         Employee employee = employeeRepository.findByIdWithDepartment(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
 
+        // Reject duplicate email only if it belongs to a different employee
         String normalizedEmail = normalizeEmail(request.email());
         if (employeeRepository.existsByEmailIgnoreCaseAndEmployeeIdNot(normalizedEmail, employeeId)) {
             throw new DuplicateEmailException(normalizedEmail);
@@ -87,6 +92,7 @@ public class EmployeeService {
         applyRequest(employee, request, normalizedEmail, newDepartment);
         Employee updated = employeeRepository.save(employee);
 
+        // Log an audit row if department or job title changed
         recordChangeIfNeeded(
                 updated,
                 oldDepartmentName,
@@ -98,11 +104,13 @@ public class EmployeeService {
         return toResponse(updated);
     }
 
+    // Shared helper so missing departments always return a 404
     private Department findDepartmentOrThrow(Long departmentId) {
         return departmentRepository.findById(departmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found with id: " + departmentId));
     }
 
+    // Copy validated request fields onto the entity and trim whitespace
     private void applyRequest(
             Employee employee,
             EmployeeRequest request,
@@ -127,6 +135,7 @@ public class EmployeeService {
             String oldJobTitle,
             String newJobTitle
     ) {
+        // Skip audit row if neither department nor job title changed
         boolean departmentChanged = !Objects.equals(oldDepartment, newDepartment);
         boolean jobTitleChanged = !Objects.equals(oldJobTitle, newJobTitle);
         if (!departmentChanged && !jobTitleChanged) {
@@ -143,10 +152,12 @@ public class EmployeeService {
         employeeChangeRepository.save(change);
     }
 
+    // Trim and lowercase email so uniqueness checks stay consistent
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
+    // Flatten Employee + Department fields into the API response DTO
     private EmployeeResponse toResponse(Employee employee) {
         Department department = employee.getDepartment();
         return new EmployeeResponse(

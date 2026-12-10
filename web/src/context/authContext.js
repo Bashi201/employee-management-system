@@ -15,6 +15,7 @@ const FIREBASE_ERROR_MESSAGES = {
   'auth/operation-not-allowed': 'Email/Password sign-in is not enabled in Firebase Console.',
 };
 
+// Translate Firebase Auth error codes into user-friendly messages
 export function getFirebaseAuthErrorMessage(error) {
   if (!error) {
     return 'Authentication failed. Please try again.';
@@ -25,6 +26,7 @@ export function getFirebaseAuthErrorMessage(error) {
   return error.message || 'Authentication failed. Please try again.';
 }
 
+// Hook to access AuthContext; throws if called outside AuthProvider
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

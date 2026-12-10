@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Map existing employee fields (or create defaults) into controlled string inputs
 function buildInitialValues(initialValues) {
   return {
     name: initialValues?.name ?? '',
@@ -16,6 +17,7 @@ function buildInitialValues(initialValues) {
   };
 }
 
+// Client-side validation matching backend rules before submitting
 function validateValues(values) {
   const errors = {};
   const trimmedName = values.name.trim();
@@ -75,11 +77,13 @@ export default function EmployeeForm({
   const [values, setValues] = useState(() => buildInitialValues(initialValues));
   const [clientErrors, setClientErrors] = useState({});
 
+  // Merge server and client errors (client errors take priority as user edits)
   const fieldErrors = {
     ...(serverFieldErrors || {}),
     ...clientErrors,
   };
 
+  // Update field state and clear any stale validation error for that field
   const handleChange = (field, nextValue) => {
     setValues((prev) => ({ ...prev, [field]: nextValue }));
     if (clientErrors[field]) {
@@ -94,6 +98,7 @@ export default function EmployeeForm({
     }
   };
 
+  // Validate locally first, then pass trimmed payload + numeric departmentId to parent
   const handleSubmit = (event) => {
     event.preventDefault();
 

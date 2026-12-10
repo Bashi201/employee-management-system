@@ -9,6 +9,7 @@ export default function SearchBox({
   disabled = false,
   id = 'employee-search',
 }) {
+  // Use custom onClear callback if provided; otherwise reset input to empty string
   const handleClear = () => {
     if (typeof onClear === 'function') {
       onClear();
