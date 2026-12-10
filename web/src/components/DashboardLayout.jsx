@@ -45,11 +45,14 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
 
         <div className="sidebar-footer">
           {userEmail ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <span style={{ wordBreak: 'break-word' }}>{userEmail}</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Signed in as</span>
+              <span style={{ wordBreak: 'break-word', fontWeight: 600, color: '#ffffff' }}>
+                {userEmail}
+              </span>
               {typeof onSignOut === 'function' && (
                 <button type="button" className="btn btn-secondary" onClick={onSignOut}>
-                  Sign Out
+                  Logout
                 </button>
               )}
             </div>
