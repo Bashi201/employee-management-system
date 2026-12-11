@@ -35,11 +35,20 @@ export const firebaseConfigError = isFirebaseConfigured
   ? null
   : 'Firebase Web SDK is not configured. Add your VITE_FIREBASE_* values in web/.env and restart Vite.';
 
+if (!isFirebaseConfigured) {
+  console.warn('[Firebase]', firebaseConfigError);
+}
+
 // Initialize Firebase once (reusing existing app during Vite HMR)
+const hasExistingApp = getApps().length > 0;
 export const firebaseApp = isFirebaseConfigured
-  ? getApps().length > 0
+  ? hasExistingApp
     ? getApp()
     : initializeApp(firebaseConfig)
   : null;
+
+if (firebaseApp && !hasExistingApp) {
+  console.info('[Firebase] Initialized Firebase app');
+}
 
 export const auth = firebaseApp ? getAuth(firebaseApp) : null;

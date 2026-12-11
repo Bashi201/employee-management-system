@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class EmployeeService {
+
+    private static final Logger log = LoggerFactory.getLogger(EmployeeService.class);
 
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
@@ -41,10 +45,13 @@ public class EmployeeService {
     public List<EmployeeResponse> getEmployees(String name, Long departmentId) {
         // Convert blank search input to null so the query skips the name filter
         String normalizedName = (name == null || name.isBlank()) ? null : name.trim();
-        return employeeRepository.searchEmployees(normalizedName, departmentId)
+        List<EmployeeResponse> results = employeeRepository.searchEmployees(normalizedName, departmentId)
                 .stream()
                 .map(this::toResponse)
                 .toList();
+        log.debug("Fetched {} employees (nameFilter={}, departmentId={})",
+                results.size(), normalizedName != null, departmentId);
+        return results;
     }
 
     @Transactional(readOnly = true)
@@ -52,6 +59,7 @@ public class EmployeeService {
         // Fetch with department joined since open-in-view is disabled
         Employee employee = employeeRepository.findByIdWithDepartment(employeeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+        log.debug("Fetched employee id={}", employeeId);
         return toResponse(employee);
     }
 
@@ -69,6 +77,7 @@ public class EmployeeService {
         applyRequest(employee, request, normalizedEmail, department);
 
         Employee saved = employeeRepository.save(employee);
+        log.info("Created employee id={} in departmentId={}", saved.getEmployeeId(), department.getDepartmentId());
         return toResponse(saved);
     }
 
@@ -101,6 +110,7 @@ public class EmployeeService {
                 updated.getJobTitle()
         );
 
+        log.info("Updated employee id={}", updated.getEmployeeId());
         return toResponse(updated);
     }
 
@@ -150,6 +160,8 @@ public class EmployeeService {
         change.setNewJobTitle(newJobTitle);
         change.setChangedAt(LocalDateTime.now());
         employeeChangeRepository.save(change);
+        log.info("Recorded employee change audit for employeeId={} (departmentChanged={}, jobTitleChanged={})",
+                employee.getEmployeeId(), departmentChanged, jobTitleChanged);
     }
 
     // Trim and lowercase email so uniqueness checks stay consistent

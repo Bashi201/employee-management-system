@@ -29,6 +29,11 @@ export function AuthProvider({ children }) {
 
     // Subscribe to login/logout state changes from Firebase
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        console.info('[Auth] Session active for user:', user.uid);
+      } else {
+        console.info('[Auth] No active session');
+      }
       setCurrentUser(user);
       setLoading(false);
     });

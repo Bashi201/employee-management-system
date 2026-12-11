@@ -66,6 +66,7 @@ export default function LoginPage() {
       }
       navigate(redirectTarget, { replace: true });
     } catch (error) {
+      console.warn('[Auth] Sign-in/registration failed:', error?.code || error?.message);
       setErrorMessage(getFirebaseAuthErrorMessage(error));
     } finally {
       setSubmitting(false);

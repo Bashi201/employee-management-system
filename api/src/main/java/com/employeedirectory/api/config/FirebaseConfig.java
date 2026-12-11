@@ -13,6 +13,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -26,6 +28,8 @@ import org.springframework.context.annotation.Configuration;
 @ConditionalOnProperty(name = "app.firebase.enabled", havingValue = "true", matchIfMissing = true)
 public class FirebaseConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(FirebaseConfig.class);
+
     @Bean
     public FirebaseApp firebaseApp(
             @Value("${app.firebase.project-id:}") String projectId,
@@ -33,6 +37,7 @@ public class FirebaseConfig {
     ) throws IOException {
         // Reuse existing app instance if already initialized (e.g., restarts/tests)
         if (!FirebaseApp.getApps().isEmpty()) {
+            log.info("Reusing existing FirebaseApp instance");
             return FirebaseApp.getInstance();
         }
 
@@ -45,7 +50,10 @@ public class FirebaseConfig {
             optionsBuilder.setProjectId(projectId.trim());
         }
 
-        return FirebaseApp.initializeApp(optionsBuilder.build());
+        FirebaseApp app = FirebaseApp.initializeApp(optionsBuilder.build());
+        log.info("Initialized FirebaseApp (projectId={})",
+                projectId != null && !projectId.isBlank() ? projectId.trim() : "from-credentials");
+        return app;
     }
 
     @Bean
@@ -56,6 +64,7 @@ public class FirebaseConfig {
                 FirebaseToken decoded = FirebaseAuth.getInstance().verifyIdToken(idToken);
                 return new VerifiedFirebaseUser(decoded.getUid(), decoded.getEmail());
             } catch (FirebaseAuthException | IllegalArgumentException ex) {
+                log.warn("Firebase token verification failed: {}", ex.getMessage());
                 throw new InvalidFirebaseTokenException("Invalid or expired Firebase ID token.", ex);
             }
         };
@@ -68,10 +77,12 @@ public class FirebaseConfig {
             if (!Files.exists(path)) {
                 throw new IllegalStateException("Firebase credentials file not found at: " + path.toAbsolutePath());
             }
+            log.info("Loading Firebase credentials from configured path");
             try (InputStream stream = Files.newInputStream(path)) {
                 return GoogleCredentials.fromStream(stream);
             }
         }
+        log.info("Loading Firebase credentials from Application Default Credentials");
         return GoogleCredentials.getApplicationDefault();
     }
 }

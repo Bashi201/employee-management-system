@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -24,6 +26,8 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE - 10)
 public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(FirebaseAuthenticationFilter.class);
 
     public static final String AUTHENTICATED_USER_ATTR = "firebaseUser";
     private static final String BEARER_PREFIX = "Bearer ";
@@ -67,6 +71,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         // Expect "Authorization: Bearer <token>" header
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+            log.warn("Unauthorized {} {}: missing or invalid Bearer header", request.getMethod(), request.getRequestURI());
             writeUnauthorized(response, "Missing or invalid Authorization Bearer token.");
             return;
         }
@@ -74,6 +79,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         // Reject blank tokens after the "Bearer " prefix
         String token = authHeader.substring(BEARER_PREFIX.length()).trim();
         if (token.isEmpty()) {
+            log.warn("Unauthorized {} {}: empty Bearer token", request.getMethod(), request.getRequestURI());
             writeUnauthorized(response, "Authorization Bearer token must not be empty.");
             return;
         }
@@ -81,9 +87,11 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         try {
             // Verify JWT, attach user info to request, and continue to controller
             VerifiedFirebaseUser user = firebaseTokenVerifier.verify(token);
+            log.debug("Authenticated user uid={} for {} {}", user.uid(), request.getMethod(), request.getRequestURI());
             request.setAttribute(AUTHENTICATED_USER_ATTR, user);
             filterChain.doFilter(request, response);
         } catch (InvalidFirebaseTokenException ex) {
+            log.warn("Unauthorized {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
             writeUnauthorized(response, ex.getMessage());
         }
     }

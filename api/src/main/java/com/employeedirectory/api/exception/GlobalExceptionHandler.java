@@ -3,6 +3,8 @@ package com.employeedirectory.api.exception;
 import com.employeedirectory.api.dto.ErrorResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +21,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     // Collect first validation error message per field (400)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
@@ -27,6 +31,7 @@ public class GlobalExceptionHandler {
             fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
 
+        log.warn("Request validation failed on fields: {}", fieldErrors.keySet());
         ErrorResponse body = ErrorResponse.validation("Validation failed for one or more fields.", fieldErrors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -34,6 +39,7 @@ public class GlobalExceptionHandler {
     // Handle malformed JSON or invalid enum/date formats (400)
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        log.warn("Unreadable request body: {}", ex.getMessage());
         return buildError(
                 HttpStatus.BAD_REQUEST,
                 "Malformed JSON request or invalid field value."
@@ -44,18 +50,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         String message = "Invalid value '" + ex.getValue() + "' for parameter '" + ex.getName() + "'.";
+        log.warn("Parameter type mismatch: {}", message);
         return buildError(HttpStatus.BAD_REQUEST, message);
     }
 
     // Map missing employee/department lookups to 404 Not Found
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
+        log.warn("Resource not found: {}", ex.getMessage());
         return buildError(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     // Map duplicate email errors to 409 Conflict
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateEmail(DuplicateEmailException ex) {
+        log.warn("Duplicate email conflict: {}", ex.getMessage());
         return buildError(HttpStatus.CONFLICT, ex.getMessage());
     }
 
@@ -68,8 +77,10 @@ public class GlobalExceptionHandler {
         // Check DB constraint name to return 409 for duplicate email, 400 otherwise
         String detail = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : "";
         if (detail != null && detail.toLowerCase().contains("uq_employee_email")) {
+            log.warn("Database unique email constraint triggered");
             return buildError(HttpStatus.CONFLICT, "An employee with that email address already exists.");
         }
+        log.error("Database constraint violation: {}", detail);
         return buildError(HttpStatus.BAD_REQUEST, "Request violates a database constraint.");
     }
 

@@ -111,6 +111,7 @@ export async function apiRequest(path, options = {}) {
     if (err?.name === 'AbortError') {
       throw err;
     }
+    console.error(`[API] ${method} ${path} failed: network error`, err);
     throw new ApiError({
       status: 0,
       error: 'Network Error',
@@ -129,6 +130,8 @@ export async function apiRequest(path, options = {}) {
       timestamp: payload?.timestamp ?? null,
     });
 
+    console.warn(`[API] ${method} ${path} failed (${apiError.status}): ${apiError.message}`);
+
     // Notify global 401 listener (e.g., session timeout handler) before throwing
     if (response.status === 401 && typeof unauthorizedHandler === 'function') {
       unauthorizedHandler(apiError);
@@ -137,6 +140,7 @@ export async function apiRequest(path, options = {}) {
     throw apiError;
   }
 
+  console.debug(`[API] ${method} ${path} -> ${response.status}`);
   return payload;
 }
 
