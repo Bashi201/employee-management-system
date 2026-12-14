@@ -73,10 +73,7 @@ public class FirebaseConfig {
     private GoogleCredentials loadCredentials(String credentialsPath) throws IOException {
         // Use explicit service-account JSON if set; otherwise fall back to ADC
         if (credentialsPath != null && !credentialsPath.isBlank()) {
-            Path path = Path.of(credentialsPath.trim());
-            if (!Files.exists(path)) {
-                throw new IllegalStateException("Firebase credentials file not found at: " + path.toAbsolutePath());
-            }
+            Path path = resolveCredentialsPath(credentialsPath.trim());
             log.info("Loading Firebase credentials from configured path");
             try (InputStream stream = Files.newInputStream(path)) {
                 return GoogleCredentials.fromStream(stream);
@@ -84,5 +81,20 @@ public class FirebaseConfig {
         }
         log.info("Loading Firebase credentials from Application Default Credentials");
         return GoogleCredentials.getApplicationDefault();
+    }
+
+    private Path resolveCredentialsPath(String credentialsPath) {
+        Path path = Path.of(credentialsPath);
+        if (Files.exists(path)) {
+            return path;
+        }
+        // Support running from the repository root (e.g. default IntelliJ Run Configuration)
+        if (!path.isAbsolute()) {
+            Path moduleRelative = Path.of("api").resolve(path);
+            if (Files.exists(moduleRelative)) {
+                return moduleRelative;
+            }
+        }
+        throw new IllegalStateException("Firebase credentials file not found at: " + path.toAbsolutePath());
     }
 }
