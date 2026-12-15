@@ -346,7 +346,7 @@ class EmployeeDirectoryIntegrationTest {
                 .andExpect(jsonPath("$.departmentName").value("Finance"));
 
         List<EmployeeChange> changes = employeeChangeRepository
-                .findByEmployeeEmployeeIdOrderByChangedAtDesc(alice.getEmployeeId());
+                .findByEmployeeEmployeeIdOrderByChangedAtDescChangeIdDesc(alice.getEmployeeId());
         assertEquals(2, changes.size());
 
         // Most recent change: department change Engineering -> Finance

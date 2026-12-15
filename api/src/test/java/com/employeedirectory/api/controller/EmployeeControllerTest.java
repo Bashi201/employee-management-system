@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -248,5 +249,33 @@ class EmployeeControllerTest {
                         .header("Access-Control-Request-Method", "POST"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void unexpectedErrorReturns500WithoutLeakingDetails() throws Exception {
+        when(employeeService.getEmployeeById(1L)).thenThrow(new IllegalStateException("secret db detail"));
+
+        mockMvc.perform(get("/employees/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message").value("An unexpected error occurred. Please try again later."));
+    }
+
+    @Test
+    void frameworkErrorsKeepTheirOriginalStatus() throws Exception {
+        mockMvc.perform(get("/unknown-route"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(delete("/employees/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().exists(HttpHeaders.ALLOW));
+
+        mockMvc.perform(post("/employees")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("text")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 }

@@ -6,6 +6,7 @@ import com.employeedirectory.api.repository.DepartmentRepository;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +27,17 @@ public class DepartmentService {
     // Read-only lookup: fetch sorted departments and convert to DTOs
     @Transactional(readOnly = true)
     public List<DepartmentResponse> getAllDepartments() {
-        List<DepartmentResponse> departments = departmentRepository.findAllByOrderByDepartmentNameAsc()
-                .stream()
-                .map(this::toResponse)
-                .toList();
-        log.debug("Fetched {} departments", departments.size());
-        return departments;
+        try {
+            List<DepartmentResponse> departments = departmentRepository.findAllByOrderByDepartmentNameAsc()
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
+            log.debug("Fetched {} departments", departments.size());
+            return departments;
+        } catch (DataAccessException ex) {
+            log.error("Failed to fetch departments");
+            throw ex;
+        }
     }
 
     // Map Department JPA entity to API response record

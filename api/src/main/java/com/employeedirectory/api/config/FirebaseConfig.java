@@ -77,10 +77,18 @@ public class FirebaseConfig {
             log.info("Loading Firebase credentials from configured path");
             try (InputStream stream = Files.newInputStream(path)) {
                 return GoogleCredentials.fromStream(stream);
+            } catch (IOException ex) {
+                log.error("Could not read Firebase credentials file; check GOOGLE_APPLICATION_CREDENTIALS");
+                throw ex;
             }
         }
         log.info("Loading Firebase credentials from Application Default Credentials");
-        return GoogleCredentials.getApplicationDefault();
+        try {
+            return GoogleCredentials.getApplicationDefault();
+        } catch (IOException ex) {
+            log.error("No default Firebase credentials found; set GOOGLE_APPLICATION_CREDENTIALS");
+            throw ex;
+        }
     }
 
     private Path resolveCredentialsPath(String credentialsPath) {

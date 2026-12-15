@@ -1,6 +1,7 @@
 package com.employeedirectory.api.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -27,6 +28,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
@@ -212,5 +214,22 @@ class EmployeeServiceTest {
         assertEquals("Human Resources", change.getNewDepartment());
         assertEquals("Engineer", change.getOldJobTitle());
         assertEquals("HR Lead", change.getNewJobTitle());
+    }
+
+    @Test
+    void updateEmployeeRethrowsWhenAuditSaveFails() {
+        Department eng = makeDepartment(1L, "Engineering");
+        Employee existing = makeEmployee(10L, "Alice", "alice@company.com", "Engineer", eng);
+        when(employeeRepository.findByIdWithDepartment(10L)).thenReturn(Optional.of(existing));
+        when(departmentRepository.findById(1L)).thenReturn(Optional.of(eng));
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
+        DataAccessResourceFailureException dbError = new DataAccessResourceFailureException("db down");
+        when(employeeChangeRepository.save(any())).thenThrow(dbError);
+
+        EmployeeRequest req = new EmployeeRequest(
+                "Alice", "alice@company.com", "Lead Engineer", 1L, LocalDate.of(2023, 5, 1), EmployeeStatus.ACTIVE);
+
+        assertSame(dbError, assertThrows(DataAccessResourceFailureException.class,
+                () -> employeeService.updateEmployee(10L, req)));
     }
 }

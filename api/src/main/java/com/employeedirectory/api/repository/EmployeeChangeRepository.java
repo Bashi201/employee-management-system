@@ -9,5 +9,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 public interface EmployeeChangeRepository extends JpaRepository<EmployeeChange, Long> {
 
-    List<EmployeeChange> findByEmployeeEmployeeIdOrderByChangedAtDesc(Long employeeId);
+    List<EmployeeChange> findByEmployeeEmployeeIdOrderByChangedAtDescChangeIdDesc(Long employeeId);
 }

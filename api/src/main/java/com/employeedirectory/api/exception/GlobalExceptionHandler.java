@@ -64,7 +64,8 @@ public class GlobalExceptionHandler {
     // Map duplicate email errors to 409 Conflict
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateEmail(DuplicateEmailException ex) {
-        log.warn("Duplicate email conflict: {}", ex.getMessage());
+        // Keep the email address itself out of the logs
+        log.warn("Duplicate email conflict");
         return buildError(HttpStatus.CONFLICT, ex.getMessage());
     }
 
@@ -82,6 +83,21 @@ public class GlobalExceptionHandler {
         }
         log.error("Database constraint violation: {}", detail);
         return buildError(HttpStatus.BAD_REQUEST, "Request violates a database constraint.");
+    }
+
+    // Fallback for anything not handled above: log the stack trace, return a generic 500
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) throws Exception {
+        // Let Spring handle its own errors (404 route, 405 method, 415 media type) as usual
+        if (ex instanceof org.springframework.web.ErrorResponse) {
+            log.warn("Request rejected: {}", ex.getMessage());
+            throw ex;
+        }
+        log.error("Unexpected error while processing request", ex);
+        return buildError(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "An unexpected error occurred. Please try again later."
+        );
     }
 
     // Helper to build a standard ErrorResponse with the given status

@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,22 +46,32 @@ public class EmployeeService {
     public List<EmployeeResponse> getEmployees(String name, Long departmentId) {
         // Convert blank search input to null so the query skips the name filter
         String normalizedName = (name == null || name.isBlank()) ? null : name.trim();
-        List<EmployeeResponse> results = employeeRepository.searchEmployees(normalizedName, departmentId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
-        log.debug("Fetched {} employees (nameFilter={}, departmentId={})",
-                results.size(), normalizedName != null, departmentId);
-        return results;
+        try {
+            List<EmployeeResponse> results = employeeRepository.searchEmployees(normalizedName, departmentId)
+                    .stream()
+                    .map(this::toResponse)
+                    .toList();
+            log.debug("Fetched {} employees (nameFilter={}, departmentId={})",
+                    results.size(), normalizedName != null, departmentId);
+            return results;
+        } catch (DataAccessException ex) {
+            log.error("Failed to fetch employees (nameFilter={}, departmentId={})", normalizedName != null, departmentId);
+            throw ex;
+        }
     }
 
     @Transactional(readOnly = true)
     public EmployeeResponse getEmployeeById(Long employeeId) {
-        // Fetch with department joined since open-in-view is disabled
-        Employee employee = employeeRepository.findByIdWithDepartment(employeeId)
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
-        log.debug("Fetched employee id={}", employeeId);
-        return toResponse(employee);
+        try {
+            // Fetch with department joined since open-in-view is disabled
+            Employee employee = employeeRepository.findByIdWithDepartment(employeeId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+            log.debug("Fetched employee id={}", employeeId);
+            return toResponse(employee);
+        } catch (DataAccessException ex) {
+            log.error("Failed to fetch employee id={}", employeeId);
+            throw ex;
+        }
     }
 
     @Transactional
@@ -76,9 +87,15 @@ public class EmployeeService {
         Employee employee = new Employee();
         applyRequest(employee, request, normalizedEmail, department);
 
-        Employee saved = employeeRepository.save(employee);
-        log.info("Created employee id={} in departmentId={}", saved.getEmployeeId(), department.getDepartmentId());
-        return toResponse(saved);
+        try {
+            Employee saved = employeeRepository.save(employee);
+            log.info("Created employee id={} in departmentId={}", saved.getEmployeeId(), department.getDepartmentId());
+            return toResponse(saved);
+        } catch (DataAccessException ex) {
+            // Rethrow so the transaction rolls back and GlobalExceptionHandler builds the response
+            log.error("Failed to create employee in departmentId={}", department.getDepartmentId());
+            throw ex;
+        }
     }
 
     @Transactional
@@ -99,19 +116,25 @@ public class EmployeeService {
         String oldJobTitle = employee.getJobTitle();
 
         applyRequest(employee, request, normalizedEmail, newDepartment);
-        Employee updated = employeeRepository.save(employee);
+        try {
+            Employee updated = employeeRepository.save(employee);
 
-        // Log an audit row if department or job title changed
-        recordChangeIfNeeded(
-                updated,
-                oldDepartmentName,
-                newDepartment.getDepartmentName(),
-                oldJobTitle,
-                updated.getJobTitle()
-        );
+            // Log an audit row if department or job title changed
+            recordChangeIfNeeded(
+                    updated,
+                    oldDepartmentName,
+                    newDepartment.getDepartmentName(),
+                    oldJobTitle,
+                    updated.getJobTitle()
+            );
 
-        log.info("Updated employee id={}", updated.getEmployeeId());
-        return toResponse(updated);
+            log.info("Updated employee id={}", updated.getEmployeeId());
+            return toResponse(updated);
+        } catch (DataAccessException ex) {
+            // Rethrow so the employee update and audit row roll back together
+            log.error("Failed to update employee id={}", employeeId);
+            throw ex;
+        }
     }
 
     // Shared helper so missing departments always return a 404

@@ -6,6 +6,8 @@ import com.employeedirectory.api.service.EmployeeService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +26,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/employees")
 public class EmployeeController {
 
+    private static final Logger log = LoggerFactory.getLogger(EmployeeController.class);
+
     private final EmployeeService employeeService;
 
     public EmployeeController(EmployeeService employeeService) {
@@ -36,18 +40,21 @@ public class EmployeeController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) Long departmentId
     ) {
+        log.debug("GET /employees (nameFilter={}, departmentId={})", name != null, departmentId);
         return ResponseEntity.ok(employeeService.getEmployees(name, departmentId));
     }
 
     // Fetch a single employee profile by ID
     @GetMapping("/{id}")
     public ResponseEntity<EmployeeResponse> getEmployeeById(@PathVariable Long id) {
+        log.debug("GET /employees/{}", id);
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
     // Validate input, create employee, and return 201 Created with Location header
     @PostMapping
     public ResponseEntity<EmployeeResponse> createEmployee(@Valid @RequestBody EmployeeRequest request) {
+        log.info("POST /employees (departmentId={})", request.departmentId());
         EmployeeResponse created = employeeService.createEmployee(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -62,6 +69,7 @@ public class EmployeeController {
             @PathVariable Long id,
             @Valid @RequestBody EmployeeRequest request
     ) {
+        log.info("PUT /employees/{}", id);
         return ResponseEntity.ok(employeeService.updateEmployee(id, request));
     }
 }
