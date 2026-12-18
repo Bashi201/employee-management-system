@@ -32,7 +32,6 @@ export default function SearchBox({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           disabled={disabled}
-          aria-label="Search employees by name"
         />
         {value && (
           <button

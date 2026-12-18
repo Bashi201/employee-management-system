@@ -1,47 +1,51 @@
+import { Building2, CalendarDays, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { formatDate } from '../utils/format.js';
+import EmployeeAvatar from './EmployeeAvatar.jsx';
+import EmployeeRowActions from './EmployeeRowActions.jsx';
+import StatusBadge from './StatusBadge.jsx';
 
 /**
- * Responsive mobile card view for a single employee record.
+ * Mobile card for a single employee, with the same View / Edit / Delete actions as a table row.
  */
-export default function EmployeeCard({ employee }) {
-  const isActive = employee.status === 'ACTIVE';
-
+export default function EmployeeCard({ employee, onDelete }) {
   return (
     <article className="card employee-card">
       <div className="employee-card-top">
-        <div>
-          <Link to={`/employees/${employee.employeeId}`} className="employee-card-title">
-            {employee.name}
-          </Link>
+        <EmployeeAvatar name={employee.name} size="md" />
+        <div className="employee-card-identity">
+          <h2 className="employee-card-heading">
+            <Link to={`/employees/${employee.employeeId}`} className="employee-card-title">
+              {employee.name}
+            </Link>
+          </h2>
           <p className="employee-card-subtitle">{employee.jobTitle}</p>
         </div>
-        <span className={`badge ${isActive ? 'badge-active' : 'badge-inactive'}`}>
-          {employee.status}
-        </span>
+        <StatusBadge status={employee.status} />
       </div>
 
-      <div className="employee-card-meta">
-        <div>
-          <span className="employee-card-meta-label">Department</span>
-          <span>{employee.departmentName}</span>
+      <dl className="employee-card-meta">
+        <div className="employee-card-meta-row">
+          <Building2 aria-hidden="true" size={15} className="employee-card-meta-icon" />
+          <dt className="employee-card-meta-label">Department</dt>
+          <dd>{employee.departmentName}</dd>
         </div>
-        <div>
-          <span className="employee-card-meta-label">Hire Date</span>
-          <span>{employee.hireDate}</span>
+        <div className="employee-card-meta-row">
+          <CalendarDays aria-hidden="true" size={15} className="employee-card-meta-icon" />
+          <dt className="employee-card-meta-label">Hire date</dt>
+          <dd>
+            <time dateTime={employee.hireDate}>{formatDate(employee.hireDate)}</time>
+          </dd>
         </div>
-        <div style={{ gridColumn: '1 / -1' }}>
-          <span className="employee-card-meta-label">Email</span>
-          <span style={{ wordBreak: 'break-word' }}>{employee.email}</span>
+        <div className="employee-card-meta-row employee-card-meta-wide">
+          <Mail aria-hidden="true" size={15} className="employee-card-meta-icon" />
+          <dt className="employee-card-meta-label">Email</dt>
+          <dd>{employee.email}</dd>
         </div>
-      </div>
+      </dl>
 
       <div className="employee-card-actions">
-        <Link to={`/employees/${employee.employeeId}`} className="btn btn-outline btn-sm">
-          View
-        </Link>
-        <Link to={`/employees/${employee.employeeId}/edit`} className="btn btn-secondary btn-sm">
-          Edit
-        </Link>
+        <EmployeeRowActions employee={employee} onDelete={onDelete} />
       </div>
     </article>
   );

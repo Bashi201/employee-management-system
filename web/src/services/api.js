@@ -180,6 +180,14 @@ export function updateEmployee(employeeId, employeeData, options = {}) {
   });
 }
 
+// Permanently delete an employee record (204 No Content on success)
+export function deleteEmployee(employeeId, options = {}) {
+  return apiRequest(`/employees/${employeeId}`, {
+    ...options,
+    method: 'DELETE',
+  });
+}
+
 // Fetch all company departments for filters and dropdowns
 export function getDepartments(options = {}) {
   return apiRequest('/departments', options);

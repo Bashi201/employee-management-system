@@ -22,50 +22,60 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
   - Submitting mismatched passwords shows `"Passwords do not match."`
   - Submitting an existing email triggers Firebase `auth/email-already-in-use` error message.
   - Submitting a weak password (`< 6` chars) shows a clear password length error.
-- [ ] **Logout:** Clicking **Logout** in the sidebar footer signs out and redirects to `/login`.
+- [ ] **Sign Out:** Clicking the profile icon in the top bar opens an account menu showing the signed-in email; choosing **Sign out** signs out and redirects to `/login`.
 - [ ] **Login Flow & Error Handling:**
   - Wrong password shows `"Invalid email or password."`
   - Valid credentials sign in and redirect to `/`.
 - [ ] **Remember Me:** Signing in with it unticked ends the session when the tab is closed; ticked keeps the user signed in.
 - [ ] **Forgotten Password:** Entering an email and clicking **Forgotten Password** shows a confirmation and Firebase sends a reset link.
-- [ ] **Refresh Persistence:** Refreshing the browser (`F5`) while on `/` or `/employees/1` keeps the user signed in without flashing `/login`.
+- [ ] **Refresh Persistence:** Refreshing the browser (`F5`) while on `/employees` or `/employees/1` (panel open) keeps the user signed in without flashing `/login`.
 
 ---
 
 ## 3. Employee Dashboard, Search & Department Filtering
 
-- [ ] **Initial Load:** Dashboard renders summary cards (**Total Employees**, **Active**, **Inactive**), `SearchBox`, `DepartmentFilter`, `+ Add Employee` button, and the seeded employee list.
+- [ ] **Top Bar:** A sticky top bar shows the current date and time (updating each minute) and a profile icon with your initials. On mobile it also shows the menu button and page name.
+- [ ] **Initial Load:** Visiting `/` redirects to `/employees`. The dashboard renders summary cards (**Total employees**, **Active**, **Inactive**), `SearchBox`, `DepartmentFilter`, a single **Add employee** button (page header only — not in the sidebar), and the seeded employee list.
 - [ ] **Department Dropdown:** `DepartmentFilter` displays **All Departments** plus all departments fetched from `GET /departments` in alphabetical order.
 - [ ] **Search by Name:** Typing `"alice"` in `SearchBox` triggers `GET /employees?name=alice`, updating the list and summary cards; clicking **Clear** resets the search immediately.
 - [ ] **Filter by Department:** Selecting a department triggers `GET /employees?departmentId=<id>` and shows only employees in that department.
 - [ ] **Combined Search + Department Filter:** Typing `"a"` and selecting `Engineering` triggers `GET /employees?name=a&departmentId=1`, returning only matching employees in that department.
-- [ ] **Reset Filters & Empty State:** Searching for a non-existent name (e.g., `"zzzz"`) shows the empty-results card with a **Clear Filters** button that restores all employees.
+- [ ] **Clear Filters & Empty State:** Searching for a non-existent name (e.g., `"zzzz"`) shows the empty-results card with a **Clear filters** button that restores all employees. The toolbar button uses the same **Clear filters** label.
+- [ ] **Refetch Without Flicker:** Changing filters keeps the previous rows visible (dimmed) until the new results arrive; the skeleton appears only on first load.
 
 ---
 
-## 4. Employee Details, Create, Edit & Change History Audit
+## 4. Employee Side Panel: View, Create, Edit, Delete & Change History Audit
 
-- [ ] **View Employee Details (`/employees/:id`):** Clicking an employee name or **View** displays ID, full name, email, job title, department, hire date, and green (`ACTIVE`) or grey (`INACTIVE`) badge, plus **Back to Dashboard** and **Edit Employee**.
+- [ ] **View Employee (`/employees/:id`):** Clicking an employee name or the row's eye (**View**) button slides a side panel in from the right over the list. A profile header shows a cover band, an initials avatar placeholder, name, job title, an **Active**/**Inactive** badge and the ID chip. Below, icon tiles show email (with a working copy button and "Email address copied" toast), department, a readable hire date (e.g. `14 Mar 2022`) and time at the company (e.g. `2 yrs 9 mos`). The footer has exactly two actions: **Delete** and **Edit**.
+- [ ] **Panel Closing:** ✕, `Esc` and clicking the dimmed backdrop all close the panel and return to `/employees`; keyboard focus returns to the name link that opened it. Reloading `/employees/:id` reopens the panel.
+- [ ] **Row Actions:** Each table row and mobile card shows an avatar and three icon buttons with tooltips and unique accessible names: **View {name}** (opens the panel), **Edit {name}** (opens it in edit mode) and **Delete {name}** (opens the same delete confirmation as the panel; after deleting, the row disappears and focus moves to the main content).
 - [ ] **Create Employee (`/employees/new`):**
   - Fill valid Name, Email, Job Title, Department, Hire Date, and Status (`ACTIVE`), then submit.
-  - Verify `POST /employees` returns `201 Created` and navigates to the newly created employee's profile page.
-  - Return to Dashboard and verify the new employee appears in the list.
+  - Verify `POST /employees` returns `201 Created`, a **"Employee added: {name}"** toast appears, and the panel switches to view mode for the new record.
+  - Verify the new employee appears in the list behind the panel without a page reload.
 - [ ] **Edit Non-Audit Fields (`/employees/:id/edit`):**
-  - Update only Name or Status (keeping Department and Job Title unchanged) and save (`PUT /employees/{id}` returns `200 OK`).
+  - Update only Name or Status (keeping Department and Job Title unchanged) and save (`PUT /employees/{id}` returns `200 OK`); a **"Changes saved for {name}"** toast appears.
   - Query MySQL (`SELECT * FROM employee_change WHERE employee_id = <id>;`) and confirm **no new row** was inserted.
 - [ ] **Edit Department and/or Job Title:**
   - Change the employee's Department and/or Job Title and save (`200 OK`).
-  - Verify the updated values appear on `/employees/:id` and the Dashboard.
+  - Verify the updated values appear in the panel and in the list row behind it.
   - Query MySQL (`SELECT * FROM employee_change WHERE employee_id = <id> ORDER BY changed_at DESC;`) and confirm a new `employee_change` row was recorded with accurate `old_department`, `new_department`, `old_job_title`, `new_job_title`, and `changed_at`.
+- [ ] **Unsaved Changes Guard:** In add or edit mode, change a field then press `Esc` (or ✕, backdrop, **Cancel**). A **Discard unsaved changes?** dialog appears with **Keep editing** focused. **Keep editing** returns to the form with edits intact; **Discard changes** closes it. With no edits, the panel closes immediately.
+- [ ] **Delete Employee:**
+  - In view mode click **Delete**. A confirmation dialog titled **Delete {name}?** appears, warns that change history is erased, and suggests setting status to Inactive instead. **Cancel** has initial focus.
+  - Click **Delete employee**: `DELETE /employees/{id}` returns `204 No Content`, a **"{name} was deleted"** toast appears, the panel closes and the row disappears.
+  - Query MySQL (`SELECT * FROM employee_change WHERE employee_id = <id>;`) and confirm **0 rows** remain.
+  - With the API stopped, a failed delete shows a **"Couldn't delete {name}"** error toast and the record stays.
 
 ---
 
 ## 5. Error Responses & Edge Cases
 
-- [ ] **400 Client & Server Validation:** Submitting an empty form or malformed email highlights inline field errors before submission; sending invalid JSON directly to `POST /employees` returns `400 Bad Request` with `fieldErrors`.
-- [ ] **409 Duplicate Email (Create):** Creating an employee with an existing email (including different casing, e.g. `ALICE.PERERA@company.com`) returns `409 Conflict` and displays the conflict message on the form.
+- [ ] **400 Client & Server Validation:** Submitting an empty form or malformed email highlights inline field errors before submission and moves focus to the first invalid field; sending invalid JSON directly to `POST /employees` returns `400 Bad Request` with `fieldErrors`.
+- [ ] **409 Duplicate Email (Create):** Creating an employee with an existing email (including different casing, e.g. `ALICE.PERERA@company.com`) returns `409 Conflict`, displays the conflict message under the Email field, and shows a **"Couldn't add employee"** error toast.
 - [ ] **409 Duplicate Email (Edit):** Editing an employee's email to match another employee's email returns `409 Conflict` and displays the conflict message.
-- [ ] **404 Not Found:** Navigating to `/employees/99999` or `/employees/99999/edit` shows a clean `Employee not found` state with a **Back to Dashboard** link.
+- [ ] **404 Not Found:** Navigating to `/employees/99999` or `/employees/99999/edit` opens the panel titled **Employee not found**; ✕ or `Esc` returns to the list. `DELETE /employees/99999` returns `404`.
 - [ ] **CORS Preflight:** `OPTIONS /employees` with `Origin: http://localhost:5173` succeeds (`200 OK`) with `Access-Control-Allow-Origin: http://localhost:5173`.
 
 ---
@@ -74,4 +84,16 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 
 - [ ] **Desktop (`>= 1024px`):** Persistent dark navy sidebar on the left, 3-column summary cards, inline filter toolbar, and full employee data table.
 - [ ] **Tablet (`~800px`):** Summary cards and filter bar wrap cleanly without horizontal overflow.
-- [ ] **Mobile (`<= 768px`):** Top bar appears with **Menu** toggle opening the sidebar drawer; employee table switches to stacked `<EmployeeCard />` cards; detail and form grids collapse cleanly to 1 column.
+- [ ] **Mobile (`<= 768px`):** Top bar appears with **Menu** toggle opening the sidebar drawer; employee table switches to stacked `<EmployeeCard />` cards; the side panel fills the full width. `Esc` closes the menu drawer and returns focus to **Menu**.
+
+---
+
+## 7. Accessibility (WCAG 2.2 AA) & Notifications
+
+- [ ] **Skip Link:** Pressing `Tab` once on `/employees` reveals **Skip to main content**; activating it moves focus to the main region.
+- [ ] **Focus Visibility:** Tabbing through the sidebar, toolbar, table, panel and dialogs shows a clear focus ring on every control.
+- [ ] **Keyboard Only:** Every action (search, filter, open panel, edit, save, delete, confirm, close) can be completed without a mouse; focus is trapped inside the open panel/dialog.
+- [ ] **Screen Reader:** Inputs announce their visible labels; invalid fields announce their error message; result counts ("12 employees found") are announced after searching; toasts are announced.
+- [ ] **Page Titles:** The browser tab reads `Employees · HR Directory`, `{name} · HR Directory`, `Edit {name} · HR Directory` or `Add employee · HR Directory` as appropriate.
+- [ ] **Reduced Motion:** With the OS "reduce motion" setting on, the panel appears without the slide animation.
+- [ ] **Toasts:** Appear top-right, pause while hovered or focused, can be dismissed with ✕, and `Alt+T` moves focus to them.

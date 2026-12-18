@@ -56,7 +56,6 @@ export default function DepartmentFilter({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled || isLoading}
-        aria-label="Filter by department"
       >
         <option value="">{isLoading ? 'Loading departments...' : 'All Departments'}</option>
         {departments.map((dept) => (

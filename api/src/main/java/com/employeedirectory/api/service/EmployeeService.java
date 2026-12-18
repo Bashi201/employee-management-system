@@ -137,6 +137,16 @@ public class EmployeeService {
         }
     }
 
+    @Transactional
+    public void deleteEmployee(Long employeeId) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + employeeId));
+        // Delete audit history first so the foreign key never blocks the employee delete
+        employeeChangeRepository.deleteByEmployeeEmployeeId(employeeId);
+        employeeRepository.delete(employee);
+        log.info("Deleted employee id={}", employeeId);
+    }
+
     // Shared helper so missing departments always return a 404
     private Department findDepartmentOrThrow(Long departmentId) {
         return departmentRepository.findById(departmentId)

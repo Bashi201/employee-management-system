@@ -3,6 +3,7 @@ package com.employeedirectory.api;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -260,6 +261,32 @@ class EmployeeDirectoryIntegrationTest {
                         .content(duplicatePayload))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
+    }
+
+    @Test
+    void deleteEmployeeRemovesEmployeeAndChangeHistory() throws Exception {
+        EmployeeChange change = new EmployeeChange();
+        change.setEmployee(alice);
+        change.setOldDepartment("Engineering");
+        change.setNewDepartment("Engineering");
+        change.setOldJobTitle("Engineer");
+        change.setNewJobTitle("Senior Engineer");
+        employeeChangeRepository.save(change);
+
+        mockMvc.perform(delete("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/employees/{id}", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
+                .andExpect(status().isNotFound());
+
+        assertEquals(0, employeeChangeRepository.count());
+        assertEquals(2, employeeRepository.count());
+
+        mockMvc.perform(delete("/employees/{id}", 99999L)
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
+                .andExpect(status().isNotFound());
     }
 
     @Test

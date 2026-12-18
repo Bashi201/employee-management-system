@@ -1,6 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Field order drives "focus the first invalid field" after a failed submit
+const FIELD_ORDER = ['name', 'email', 'jobTitle', 'departmentId', 'hireDate', 'status'];
+const FIELD_IDS = {
+  name: 'emp-name',
+  email: 'emp-email',
+  jobTitle: 'emp-job-title',
+  departmentId: 'emp-department',
+  hireDate: 'emp-hire-date',
+  status: 'emp-status',
+};
 
 // Map existing employee fields (or create defaults) into controlled string inputs
 function buildInitialValues(initialValues) {
@@ -33,7 +44,7 @@ function validateValues(values) {
   if (!trimmedEmail) {
     errors.email = 'Email is required.';
   } else if (!EMAIL_REGEX.test(trimmedEmail)) {
-    errors.email = 'Please enter a valid email address.';
+    errors.email = 'Enter a valid email address, for example name@company.com.';
   } else if (trimmedEmail.length > 150) {
     errors.email = 'Email must be at most 150 characters.';
   }
@@ -45,7 +56,7 @@ function validateValues(values) {
   }
 
   if (!values.departmentId) {
-    errors.departmentId = 'Department is required.';
+    errors.departmentId = 'Select a department.';
   }
 
   if (!values.hireDate) {
@@ -53,35 +64,65 @@ function validateValues(values) {
   }
 
   if (values.status !== 'ACTIVE' && values.status !== 'INACTIVE') {
-    errors.status = 'Status must be ACTIVE or INACTIVE.';
+    errors.status = 'Choose Active or Inactive.';
   }
 
   return errors;
 }
 
+// Visible "(required)" hint so required fields are not signalled by an asterisk alone
+function RequiredHint() {
+  return <span className="form-required"> (required)</span>;
+}
+
 /**
- * Controlled form for creating or editing an employee with client-side and server-side error display.
+ * Controlled employee form. It renders no action buttons of its own: the side panel's footer
+ * submits it through the `form={formId}` attribute, so each action appears exactly once.
  */
 export default function EmployeeForm({
+  formId,
   initialValues = null,
   departments = [],
   departmentsLoading = false,
-  isEdit = false,
   submitting = false,
   serverError = '',
   serverFieldErrors = null,
   onClearServerFieldError = null,
+  onDirtyChange = null,
   onSubmit,
-  onCancel,
 }) {
-  const [values, setValues] = useState(() => buildInitialValues(initialValues));
+  const initial = useMemo(() => buildInitialValues(initialValues), [initialValues]);
+  const [values, setValues] = useState(initial);
   const [clientErrors, setClientErrors] = useState({});
+  const formRef = useRef(null);
 
   // Merge server and client errors (client errors take priority as user edits)
   const fieldErrors = {
     ...(serverFieldErrors || {}),
     ...clientErrors,
   };
+
+  // Tell the panel whether there are unsaved edits, so it can guard against losing them
+  const isDirty = FIELD_ORDER.some((field) => values[field] !== initial[field]);
+  useEffect(() => {
+    if (typeof onDirtyChange === 'function') {
+      onDirtyChange(isDirty);
+    }
+  }, [isDirty, onDirtyChange]);
+
+  // When the server rejects fields, move focus to the first one so it is announced
+  useEffect(() => {
+    if (serverFieldErrors) {
+      focusFirstInvalid(serverFieldErrors);
+    }
+  }, [serverFieldErrors]);
+
+  function focusFirstInvalid(errors) {
+    const first = FIELD_ORDER.find((field) => errors[field]);
+    if (first) {
+      formRef.current?.querySelector(`#${FIELD_IDS[first]}`)?.focus();
+    }
+  }
 
   // Update field state and clear any stale validation error for that field
   const handleChange = (field, nextValue) => {
@@ -105,6 +146,7 @@ export default function EmployeeForm({
     const validationErrors = validateValues(values);
     if (Object.keys(validationErrors).length > 0) {
       setClientErrors(validationErrors);
+      focusFirstInvalid(validationErrors);
       return;
     }
 
@@ -119,163 +161,145 @@ export default function EmployeeForm({
     });
   };
 
+  // Shared a11y wiring: invalid state plus a link from the input to its error message
+  const fieldProps = (field) => {
+    const id = FIELD_IDS[field];
+    const hasError = Boolean(fieldErrors[field]);
+    return {
+      id,
+      'aria-invalid': hasError || undefined,
+      'aria-describedby': hasError ? `${id}-error` : undefined,
+      'aria-required': true,
+      disabled: submitting,
+    };
+  };
+
+  const errorText = (field) =>
+    fieldErrors[field] ? (
+      <span id={`${FIELD_IDS[field]}-error`} className="form-error">
+        {fieldErrors[field]}
+      </span>
+    ) : null;
+
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2 style={{ fontSize: '1.08rem' }}>
-          {isEdit ? 'Employee Information' : 'New Employee Details'}
-        </h2>
+    <form id={formId} ref={formRef} onSubmit={handleSubmit} noValidate>
+      {serverError && (
+        <div className="alert alert-error form-server-error" role="alert">
+          {serverError}
+        </div>
+      )}
+
+      <div className="form-grid">
+        <div className="form-group">
+          <label htmlFor={FIELD_IDS.name} className="form-label">
+            Full name
+            <RequiredHint />
+          </label>
+          <input
+            {...fieldProps('name')}
+            type="text"
+            autoComplete="name"
+            className={`form-input${fieldErrors.name ? ' input-error' : ''}`}
+            value={values.name}
+            onChange={(e) => handleChange('name', e.target.value)}
+            placeholder="e.g., Alice Perera"
+            maxLength={120}
+          />
+          {errorText('name')}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor={FIELD_IDS.email} className="form-label">
+            Email address
+            <RequiredHint />
+          </label>
+          <input
+            {...fieldProps('email')}
+            type="email"
+            autoComplete="email"
+            className={`form-input${fieldErrors.email ? ' input-error' : ''}`}
+            value={values.email}
+            onChange={(e) => handleChange('email', e.target.value)}
+            placeholder="e.g., alice.perera@company.com"
+            maxLength={150}
+          />
+          {errorText('email')}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor={FIELD_IDS.jobTitle} className="form-label">
+            Job title
+            <RequiredHint />
+          </label>
+          <input
+            {...fieldProps('jobTitle')}
+            type="text"
+            autoComplete="organization-title"
+            className={`form-input${fieldErrors.jobTitle ? ' input-error' : ''}`}
+            value={values.jobTitle}
+            onChange={(e) => handleChange('jobTitle', e.target.value)}
+            placeholder="e.g., Senior Software Engineer"
+            maxLength={100}
+          />
+          {errorText('jobTitle')}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor={FIELD_IDS.departmentId} className="form-label">
+            Department
+            <RequiredHint />
+          </label>
+          <select
+            {...fieldProps('departmentId')}
+            className={`form-select${fieldErrors.departmentId ? ' input-error' : ''}`}
+            value={values.departmentId}
+            onChange={(e) => handleChange('departmentId', e.target.value)}
+            disabled={submitting || departmentsLoading}
+          >
+            <option value="">
+              {departmentsLoading ? 'Loading departments...' : 'Select a department'}
+            </option>
+            {departments.map((dept) => (
+              <option key={dept.departmentId} value={String(dept.departmentId)}>
+                {dept.departmentName}
+              </option>
+            ))}
+          </select>
+          {errorText('departmentId')}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor={FIELD_IDS.hireDate} className="form-label">
+            Hire date
+            <RequiredHint />
+          </label>
+          <input
+            {...fieldProps('hireDate')}
+            type="date"
+            className={`form-input${fieldErrors.hireDate ? ' input-error' : ''}`}
+            value={values.hireDate}
+            onChange={(e) => handleChange('hireDate', e.target.value)}
+          />
+          {errorText('hireDate')}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor={FIELD_IDS.status} className="form-label">
+            Employment status
+            <RequiredHint />
+          </label>
+          <select
+            {...fieldProps('status')}
+            className={`form-select${fieldErrors.status ? ' input-error' : ''}`}
+            value={values.status}
+            onChange={(e) => handleChange('status', e.target.value)}
+          >
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+          {errorText('status')}
+        </div>
       </div>
-
-      <div className="card-body">
-        {serverError && (
-          <div className="alert alert-error" role="alert" style={{ marginBottom: '1.25rem' }}>
-            {serverError}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="form-grid">
-            <div className="form-group">
-              <label htmlFor="emp-name" className="form-label">
-                Full Name *
-              </label>
-              <input
-                id="emp-name"
-                type="text"
-                className={`form-input${fieldErrors.name ? ' input-error' : ''}`}
-                value={values.name}
-                onChange={(e) => handleChange('name', e.target.value)}
-                placeholder="e.g., Alice Perera"
-                maxLength={120}
-                disabled={submitting}
-                required
-              />
-              {fieldErrors.name && <span className="form-error">{fieldErrors.name}</span>}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="emp-email" className="form-label">
-                Email Address *
-              </label>
-              <input
-                id="emp-email"
-                type="email"
-                className={`form-input${fieldErrors.email ? ' input-error' : ''}`}
-                value={values.email}
-                onChange={(e) => handleChange('email', e.target.value)}
-                placeholder="e.g., alice.perera@company.com"
-                maxLength={150}
-                disabled={submitting}
-                required
-              />
-              {fieldErrors.email && <span className="form-error">{fieldErrors.email}</span>}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="emp-job-title" className="form-label">
-                Job Title *
-              </label>
-              <input
-                id="emp-job-title"
-                type="text"
-                className={`form-input${fieldErrors.jobTitle ? ' input-error' : ''}`}
-                value={values.jobTitle}
-                onChange={(e) => handleChange('jobTitle', e.target.value)}
-                placeholder="e.g., Senior Software Engineer"
-                maxLength={100}
-                disabled={submitting}
-                required
-              />
-              {fieldErrors.jobTitle && <span className="form-error">{fieldErrors.jobTitle}</span>}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="emp-department" className="form-label">
-                Department *
-              </label>
-              <select
-                id="emp-department"
-                className={`form-select${fieldErrors.departmentId ? ' input-error' : ''}`}
-                value={values.departmentId}
-                onChange={(e) => handleChange('departmentId', e.target.value)}
-                disabled={submitting || departmentsLoading}
-                required
-              >
-                <option value="">
-                  {departmentsLoading ? 'Loading departments...' : 'Select a department'}
-                </option>
-                {departments.map((dept) => (
-                  <option key={dept.departmentId} value={String(dept.departmentId)}>
-                    {dept.departmentName}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.departmentId && (
-                <span className="form-error">{fieldErrors.departmentId}</span>
-              )}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="emp-hire-date" className="form-label">
-                Hire Date *
-              </label>
-              <input
-                id="emp-hire-date"
-                type="date"
-                className={`form-input${fieldErrors.hireDate ? ' input-error' : ''}`}
-                value={values.hireDate}
-                onChange={(e) => handleChange('hireDate', e.target.value)}
-                disabled={submitting}
-                required
-              />
-              {fieldErrors.hireDate && <span className="form-error">{fieldErrors.hireDate}</span>}
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="emp-status" className="form-label">
-                Employment Status *
-              </label>
-              <select
-                id="emp-status"
-                className={`form-select${fieldErrors.status ? ' input-error' : ''}`}
-                value={values.status}
-                onChange={(e) => handleChange('status', e.target.value)}
-                disabled={submitting}
-                required
-              >
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="INACTIVE">INACTIVE</option>
-              </select>
-              {fieldErrors.status && <span className="form-error">{fieldErrors.status}</span>}
-            </div>
-          </div>
-
-          <div className="form-actions">
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={onCancel}
-              disabled={submitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting || departmentsLoading}
-            >
-              {submitting
-                ? isEdit
-                  ? 'Saving Changes...'
-                  : 'Creating Employee...'
-                : isEdit
-                  ? 'Save Changes'
-                  : 'Create Employee'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    </form>
   );
 }

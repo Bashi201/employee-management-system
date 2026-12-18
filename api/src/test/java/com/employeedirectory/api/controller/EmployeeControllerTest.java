@@ -2,6 +2,7 @@ package com.employeedirectory.api.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -243,6 +244,26 @@ class EmployeeControllerTest {
     }
 
     @Test
+    void deleteEmployeeReturns204() throws Exception {
+        mockMvc.perform(delete("/employees/1")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isNoContent());
+
+        verify(employeeService).deleteEmployee(1L);
+    }
+
+    @Test
+    void deleteEmployeeReturns404WhenMissing() throws Exception {
+        doThrow(new ResourceNotFoundException("Employee not found with id: 999"))
+                .when(employeeService).deleteEmployee(999L);
+
+        mockMvc.perform(delete("/employees/999")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
     void corsPreflightAllowsViteOriginWithoutAuthentication() throws Exception {
         mockMvc.perform(options("/employees")
                         .header("Origin", "http://localhost:5173")
@@ -267,7 +288,7 @@ class EmployeeControllerTest {
         mockMvc.perform(get("/unknown-route"))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/employees/1")
+        mockMvc.perform(delete("/employees")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(header().exists(HttpHeaders.ALLOW));

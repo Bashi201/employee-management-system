@@ -1,5 +1,11 @@
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { formatDate } from '../utils/format.js';
+import DeleteEmployeeDialog from './DeleteEmployeeDialog.jsx';
+import EmployeeAvatar from './EmployeeAvatar.jsx';
 import EmployeeCard from './EmployeeCard.jsx';
+import EmployeeRowActions from './EmployeeRowActions.jsx';
+import StatusBadge from './StatusBadge.jsx';
 
 /**
  * Responsive employee listing: table on desktop widths and stacked cards on mobile widths.
@@ -7,13 +13,23 @@ import EmployeeCard from './EmployeeCard.jsx';
 export default function EmployeeList({
   employees,
   loading = false,
+  refreshing = false,
   hasActiveFilters = false,
   onResetFilters = null,
+  onEmployeeDeleted = null,
 }) {
-  // Show skeleton rows while fetching employees
+  // Row whose Delete was clicked; the confirm dialog is shared with the side panel
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const deleteReturnRef = useRef(null);
+
+  const requestDelete = (employee, button) => {
+    deleteReturnRef.current = button;
+    setPendingDelete(employee);
+  };
+
+  // Skeleton rows only on the first load
   if (loading) {
-    // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
-  return (
+    return (
       <div className="card loading-panel" role="status" aria-label="Loading employees">
         <div className="skeleton-row short" />
         <div className="skeleton-row" />
@@ -23,101 +39,99 @@ export default function EmployeeList({
     );
   }
 
-  // Show context-aware empty state (no filter match vs. empty directory)
+  // Context-aware empty state (no filter match vs. empty directory)
   if (!employees || employees.length === 0) {
-    // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
-  return (
+    return (
       <div className="card empty-state">
         <h2 className="empty-state-title">
           {hasActiveFilters ? 'No matching employees found' : 'No employees yet'}
         </h2>
         <p className="empty-state-text">
           {hasActiveFilters
-            ? 'Try adjusting your search term or selecting a different department.'
-            : 'Get started by adding the first employee to the directory.'}
+            ? 'Try a different name or department, or clear the filters to see everyone.'
+            : 'Use the Add employee button above to create the first record.'}
         </p>
-        {hasActiveFilters && typeof onResetFilters === 'function' ? (
+        {hasActiveFilters && typeof onResetFilters === 'function' && (
           <button type="button" className="btn btn-secondary" onClick={onResetFilters}>
-            Clear Filters
+            Clear filters
           </button>
-        ) : (
-          <Link to="/employees/new" className="btn btn-primary">
-            Add Employee
-          </Link>
         )}
       </div>
     );
   }
 
-  // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
+  // Both views are rendered; CSS shows one depending on viewport width
   return (
-    <>
+    <div className={`employee-results${refreshing ? ' is-refreshing' : ''}`} aria-busy={refreshing}>
       <div className="card employee-table-view">
         <div className="table-wrapper">
           <table className="data-table">
+            <caption className="sr-only">Employees, newest hires first</caption>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Job Title</th>
-                <th>Department</th>
-                <th>Email</th>
-                <th>Hire Date</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th scope="col">Name</th>
+                <th scope="col">Job title</th>
+                <th scope="col">Department</th>
+                <th scope="col">Email</th>
+                <th scope="col" aria-sort="descending">
+                  Hire date
+                </th>
+                <th scope="col">Status</th>
+                <th scope="col">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {employees.map((employee) => {
-                const isActive = employee.status === 'ACTIVE';
-                // Render both desktop table and mobile cards; CSS toggles visibility by viewport width
-  return (
-                  <tr key={employee.employeeId}>
-                    <td>
-                      <Link
-                        to={`/employees/${employee.employeeId}`}
-                        className="employee-name-link"
-                      >
+              {employees.map((employee) => (
+                <tr key={employee.employeeId}>
+                  <td>
+                    <span className="employee-name-cell">
+                      <EmployeeAvatar name={employee.name} size="sm" />
+                      <Link to={`/employees/${employee.employeeId}`} className="employee-name-link">
                         {employee.name}
                       </Link>
-                    </td>
-                    <td>{employee.jobTitle}</td>
-                    <td>{employee.departmentName}</td>
-                    <td>{employee.email}</td>
-                    <td>{employee.hireDate}</td>
-                    <td>
-                      <span className={`badge ${isActive ? 'badge-active' : 'badge-inactive'}`}>
-                        {employee.status}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="employee-actions">
-                        <Link
-                          to={`/employees/${employee.employeeId}`}
-                          className="btn btn-outline btn-sm"
-                        >
-                          View
-                        </Link>
-                        <Link
-                          to={`/employees/${employee.employeeId}/edit`}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          Edit
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                    </span>
+                  </td>
+                  <td>{employee.jobTitle}</td>
+                  <td>{employee.departmentName}</td>
+                  <td>{employee.email}</td>
+                  <td>
+                    <time dateTime={employee.hireDate}>{formatDate(employee.hireDate)}</time>
+                  </td>
+                  <td>
+                    <StatusBadge status={employee.status} />
+                  </td>
+                  <td className="cell-actions">
+                    <EmployeeRowActions employee={employee} onDelete={requestDelete} />
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       </div>
 
-      <div className="employee-cards-view">
+      <ul className="employee-cards-view">
         {employees.map((employee) => (
-          <EmployeeCard key={employee.employeeId} employee={employee} />
+          <li key={employee.employeeId}>
+            <EmployeeCard employee={employee} onDelete={requestDelete} />
+          </li>
         ))}
-      </div>
-    </>
+      </ul>
+
+      {pendingDelete && (
+        <DeleteEmployeeDialog
+          employee={pendingDelete}
+          open
+          onOpenChange={(open) => !open && setPendingDelete(null)}
+          returnFocusRef={deleteReturnRef}
+          onDeleted={() => {
+            setPendingDelete(null);
+            onEmployeeDeleted?.();
+          }}
+        />
+      )}
+    </div>
   );
 }

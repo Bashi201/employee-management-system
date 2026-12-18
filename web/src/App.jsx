@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import DashboardLayout from './components/DashboardLayout.jsx';
+import EmployeePanel from './components/EmployeePanel.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './context/authContext.js';
 import EmployeeDashboardPage from './pages/EmployeeDashboardPage.jsx';
-import EmployeeDetailsPage from './pages/EmployeeDetailsPage.jsx';
-import EmployeeFormPage from './pages/EmployeeFormPage.jsx';
 
 // Loaded on demand: its form and animation libraries are not needed once signed in
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
@@ -29,6 +29,8 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        {/* Single toast region, mounted above the routes so notifications survive navigation */}
+        <Toaster position="top-right" richColors closeButton duration={5000} />
         <Routes>
           <Route
             path="/login"
@@ -40,11 +42,13 @@ export default function App() {
           />
           <Route element={<ProtectedRoute />}>
             <Route element={<AuthenticatedDashboard />}>
-              <Route path="/" element={<EmployeeDashboardPage />} />
-              <Route path="/employees" element={<EmployeeDashboardPage />} />
-              <Route path="/employees/new" element={<EmployeeFormPage />} />
-              <Route path="/employees/:id" element={<EmployeeDetailsPage />} />
-              <Route path="/employees/:id/edit" element={<EmployeeFormPage />} />
+              <Route path="/" element={<Navigate to="/employees" replace />} />
+              {/* The directory stays mounted; view/add/edit open as a side panel over it */}
+              <Route path="/employees" element={<EmployeeDashboardPage />}>
+                <Route path="new" element={<EmployeePanel mode="create" />} />
+                <Route path=":id" element={<EmployeePanel mode="view" />} />
+                <Route path=":id/edit" element={<EmployeePanel mode="edit" />} />
+              </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

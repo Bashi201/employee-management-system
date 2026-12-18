@@ -153,4 +153,5 @@ All `/employees/**` and `/departments/**` endpoints require a valid Firebase ID 
 | `GET` | `/employees/{id}` | Fetch a single employee profile with department | `200 OK` | `400`, `401`, `404` |
 | `POST` | `/employees` | Create a new employee (normalized email) | `201 Created` | `400`, `401`, `404`, `409` |
 | `PUT` | `/employees/{id}` | Update employee; records `employee_change` if department or job title changed | `200 OK` | `400`, `401`, `404`, `409` |
+| `DELETE` | `/employees/{id}` | Permanently delete an employee and their `employee_change` history | `204 No Content` | `401`, `404` |
 | `GET` | `/departments` | List all departments sorted alphabetically | `200 OK` | `401` |

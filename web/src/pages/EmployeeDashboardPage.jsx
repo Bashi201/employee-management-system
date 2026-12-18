@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, UserCheck, Users, UserX } from 'lucide-react';
+import { Link, useOutlet } from 'react-router-dom';
 import DepartmentFilter from '../components/DepartmentFilter.jsx';
 import EmployeeList from '../components/EmployeeList.jsx';
 import SearchBox from '../components/SearchBox.jsx';
+import SummaryCard from '../components/SummaryCard.jsx';
+import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { getDepartments, getEmployees } from '../services/api.js';
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -29,6 +32,15 @@ export default function EmployeeDashboardPage() {
   const activeQueryKey = `${debouncedSearch}|${selectedDepartmentId}|${reloadNonce}`;
   const departmentsLoading = departmentsState.loadedNonce !== reloadNonce;
   const employeesLoading = employeesState.queryKey !== activeQueryKey;
+  // Skeleton only on the very first load; later refetches keep the previous rows on screen
+  const initialLoading = employeesState.queryKey === null;
+
+  // Side panel (view/add/edit) rendered from the nested route; it calls refresh() after a change
+  const refresh = useCallback(() => setReloadNonce((n) => n + 1), []);
+  const panel = useOutlet({ refresh });
+
+  // The open panel names the tab itself; only title the page when no panel is open
+  useDocumentTitle(panel ? undefined : 'Employees');
 
   // Debounce non-empty search input without synchronous setState inside the effect
   useEffect(() => {
@@ -97,7 +109,17 @@ export default function EmployeeDashboardPage() {
     return () => controller.abort();
   }, [debouncedSearch, selectedDepartmentId, reloadNonce, activeQueryKey]);
 
-  const employees = employeesState.data;
+  // Newest hires first; same hire date -> most recently added record first.
+  // ISO dates (YYYY-MM-DD) compare correctly as strings.
+  const employees = useMemo(
+    () =>
+      [...employeesState.data].sort(
+        (a, b) =>
+          String(b.hireDate ?? '').localeCompare(String(a.hireDate ?? '')) ||
+          b.employeeId - a.employeeId,
+      ),
+    [employeesState.data],
+  );
   const errorMessage = employeesState.error || departmentsState.error;
 
   // Count total, active, and inactive employees for summary cards
@@ -145,38 +167,32 @@ export default function EmployeeDashboardPage() {
           </p>
         </div>
         <Link to="/employees/new" className="btn btn-primary">
-          + Add Employee
+          <Plus aria-hidden="true" size={16} />
+          Add employee
         </Link>
       </div>
 
       <div className="grid grid-3 summary-grid">
-        <div className="card summary-card">
-          <div className="summary-card-header">
-            <span className="summary-label">Total Employees</span>
-          </div>
-          <div className="summary-value">{employeesLoading ? '—' : totalCount}</div>
-          <span className="summary-meta">
-            {hasActiveFilters ? 'Matching current filters' : 'Across all departments'}
-          </span>
-        </div>
-
-        <div className="card summary-card">
-          <div className="summary-card-header">
-            <span className="summary-label">Active</span>
-            <span className="badge badge-active">ACTIVE</span>
-          </div>
-          <div className="summary-value">{employeesLoading ? '—' : activeCount}</div>
-          <span className="summary-meta">Currently active staff</span>
-        </div>
-
-        <div className="card summary-card">
-          <div className="summary-card-header">
-            <span className="summary-label">Inactive</span>
-            <span className="badge badge-inactive">INACTIVE</span>
-          </div>
-          <div className="summary-value">{employeesLoading ? '—' : inactiveCount}</div>
-          <span className="summary-meta">Former or on-leave records</span>
-        </div>
+        <SummaryCard
+          icon={Users}
+          label="Total employees"
+          value={initialLoading ? '—' : totalCount}
+          meta={hasActiveFilters ? 'Matching current filters' : 'Across all departments'}
+        />
+        <SummaryCard
+          icon={UserCheck}
+          label="Active"
+          value={initialLoading ? '—' : activeCount}
+          share={initialLoading || totalCount === 0 ? null : activeCount / totalCount}
+          meta="currently working"
+        />
+        <SummaryCard
+          icon={UserX}
+          label="Inactive"
+          value={initialLoading ? '—' : inactiveCount}
+          share={initialLoading || totalCount === 0 ? null : inactiveCount / totalCount}
+          meta="former or on leave"
+        />
       </div>
 
       <div className="card filter-card">
@@ -201,25 +217,14 @@ export default function EmployeeDashboardPage() {
               onClick={handleResetFilters}
               disabled={!hasActiveFilters}
             >
-              Reset Filters
+              Clear filters
             </button>
           </div>
         </div>
       </div>
 
       {errorMessage && (
-        <div
-          className="alert alert-error"
-          role="alert"
-          style={{
-            marginBottom: '1.25rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="alert alert-error alert-with-action" role="alert">
           <span>{errorMessage}</span>
           <button
             type="button"
@@ -231,12 +236,21 @@ export default function EmployeeDashboardPage() {
         </div>
       )}
 
+      {/* Announce result counts to screen readers after each search or filter */}
+      <p className="sr-only" role="status">
+        {initialLoading ? '' : `${totalCount} ${totalCount === 1 ? 'employee' : 'employees'} found`}
+      </p>
+
       <EmployeeList
         employees={employees}
-        loading={employeesLoading}
+        loading={initialLoading}
+        refreshing={employeesLoading && !initialLoading}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={handleResetFilters}
+        onEmployeeDeleted={refresh}
       />
+
+      {panel}
     </section>
   );
 }

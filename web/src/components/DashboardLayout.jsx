@@ -1,86 +1,118 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Menu, Users, X } from 'lucide-react';
+import { NavLink, Outlet } from 'react-router-dom';
+import useNow from '../hooks/useNow.js';
+import LiveClock from './LiveClock.jsx';
+import ProfileMenu from './ProfileMenu.jsx';
 
 /**
  * Shared HR dashboard shell with a responsive navy sidebar and main content container.
  */
 export default function DashboardLayout({ userEmail = null, onSignOut = null, children = null }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const location = useLocation();
+  const menuButtonRef = useRef(null);
+  const now = useNow();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
-  // Close mobile drawer when backdrop or nav link is clicked
-  const closeSidebar = () => setSidebarOpen(false);
-  // Highlight Directory link on both '/' and '/employees'
-  const isDirectoryActive = location.pathname === '/' || location.pathname === '/employees';
+  // Close the mobile drawer and hand focus back to the button that opened it
+  const closeSidebar = () => {
+    setSidebarOpen(false);
+    menuButtonRef.current?.focus();
+  };
+
+  // Esc closes the mobile drawer
+  useEffect(() => {
+    if (!sidebarOpen) {
+      return undefined;
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        closeSidebar();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
 
   return (
     <div className="dashboard-shell">
+      <a href="#main" className="skip-link">
+        Skip to main content
+      </a>
+
       <div
         className={`sidebar-backdrop${sidebarOpen ? ' visible' : ''}`}
         onClick={closeSidebar}
         aria-hidden="true"
       />
 
-      <aside className={`sidebar${sidebarOpen ? ' sidebar-open' : ''}`} aria-label="Primary navigation">
+      <aside id="primary-sidebar" className={`sidebar${sidebarOpen ? ' sidebar-open' : ''}`}>
+        {/* Same logo mark as the login screen */}
         <div className="sidebar-brand">
-          <div className="sidebar-brand-title">Employee Directory</div>
-          <div className="sidebar-brand-subtitle">HR Management System</div>
+          <span className="brand-mark" aria-hidden="true">
+            <Users size={20} />
+          </span>
+          <div>
+            <div className="sidebar-brand-title">Employee Directory</div>
+            <div className="sidebar-brand-subtitle">HR Management System</div>
+          </div>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Primary">
           <div className="sidebar-section-label">Workspace</div>
+          {/* Stays highlighted while a side panel (/employees/...) is open over the directory */}
           <NavLink
-            to="/"
-            end
-            className={() => `sidebar-link${isDirectoryActive ? ' active' : ''}`}
-            onClick={closeSidebar}
-          >
-            Employee Directory
-          </NavLink>
-          <NavLink
-            to="/employees/new"
-            end
+            to="/employees"
             className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
-            onClick={closeSidebar}
+            onClick={() => setSidebarOpen(false)}
           >
-            Add Employee
+            <Users aria-hidden="true" size={18} />
+            Employee Directory
           </NavLink>
         </nav>
 
-        <div className="sidebar-footer">
-          {userEmail ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Signed in as</span>
-              <span style={{ wordBreak: 'break-word', fontWeight: 600, color: '#ffffff' }}>
-                {userEmail}
-              </span>
-              {typeof onSignOut === 'function' && (
-                <button type="button" className="btn btn-secondary" onClick={onSignOut}>
-                  Logout
-                </button>
-              )}
-            </div>
-          ) : (
-            <span>HR Portal Shell</span>
-          )}
+        {/* Brand panel echoing the login screen's photo and tagline */}
+        <div className="sidebar-showcase">
+          <p className="sidebar-showcase-title">Your whole team, organised.</p>
+          <p className="sidebar-showcase-text">Every employee record, searchable in one place.</p>
         </div>
       </aside>
 
       <div className="main-area">
+        {/* Top navigation: page context on the left; date/time and account on the right */}
         <header className="topbar">
-          <span className="topbar-title">Employee Directory</span>
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            aria-label="Toggle navigation menu"
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen((open) => !open)}
-          >
-            {sidebarOpen ? 'Close' : 'Menu'}
-          </button>
+          <div className="topbar-start">
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className="mobile-menu-btn"
+              aria-controls="primary-sidebar"
+              aria-expanded={sidebarOpen}
+              aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => setSidebarOpen((open) => !open)}
+            >
+              {sidebarOpen ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}
+            </button>
+            <div className="topbar-greeting">
+              <span className="topbar-greeting-title">{greeting}</span>
+              <span className="topbar-greeting-text">Here&apos;s your team directory for today.</span>
+            </div>
+            <div className="topbar-context">
+              <span className="topbar-title">Employee Directory</span>
+              <span className="topbar-subtitle">HR Management System</span>
+            </div>
+          </div>
+          <div className="topbar-end">
+            <LiveClock now={now} />
+            <span className="topbar-divider" aria-hidden="true" />
+            {userEmail && <ProfileMenu userEmail={userEmail} onSignOut={onSignOut} />}
+          </div>
         </header>
 
-        <main className="page-container">{children || <Outlet />}</main>
+        <main id="main" tabIndex={-1} className="page-container">
+          {children || <Outlet />}
+        </main>
       </div>
     </div>
   );

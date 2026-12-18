@@ -10,4 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface EmployeeChangeRepository extends JpaRepository<EmployeeChange, Long> {
 
     List<EmployeeChange> findByEmployeeEmployeeIdOrderByChangedAtDescChangeIdDesc(Long employeeId);
+
+    // Remove an employee's audit rows before the employee itself (FK has no JPA-level cascade)
+    void deleteByEmployeeEmployeeId(Long employeeId);
 }

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,6 +26,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -214,6 +216,28 @@ class EmployeeServiceTest {
         assertEquals("Human Resources", change.getNewDepartment());
         assertEquals("Engineer", change.getOldJobTitle());
         assertEquals("HR Lead", change.getNewJobTitle());
+    }
+
+    @Test
+    void deleteEmployeeRemovesChangeHistoryThenEmployee() {
+        Department eng = makeDepartment(1L, "Engineering");
+        Employee existing = makeEmployee(10L, "Alice", "alice@company.com", "Engineer", eng);
+        when(employeeRepository.findById(10L)).thenReturn(Optional.of(existing));
+
+        employeeService.deleteEmployee(10L);
+
+        InOrder order = inOrder(employeeChangeRepository, employeeRepository);
+        order.verify(employeeChangeRepository).deleteByEmployeeEmployeeId(10L);
+        order.verify(employeeRepository).delete(existing);
+    }
+
+    @Test
+    void deleteEmployeeThrowsWhenMissing() {
+        when(employeeRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> employeeService.deleteEmployee(999L));
+        verify(employeeChangeRepository, never()).deleteByEmployeeEmployeeId(any());
+        verify(employeeRepository, never()).delete(any());
     }
 
     @Test
