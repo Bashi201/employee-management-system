@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu, Users, X } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts.js';
 import useNow from '../hooks/useNow.js';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog.jsx';
 import LiveClock from './LiveClock.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
+import SidebarQuickLinks from './SidebarQuickLinks.jsx';
 
 /**
  * Shared HR dashboard shell with a responsive navy sidebar and main content container.
@@ -14,6 +15,10 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const now = useNow();
+  // A sidebar quick view (status or department filter) takes the highlight from the main link
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const quickViewActive = params.has('status') || params.has('dept');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Element to refocus when the shortcuts dialog closes (the menu trigger, or whatever had focus)
   const shortcutsOpenerRef = useRef(null);
@@ -74,19 +79,17 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
           {/* Stays highlighted while a side panel (/employees/...) is open over the directory */}
           <NavLink
             to="/employees"
-            className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
+            className={({ isActive }) => `sidebar-link${isActive && !quickViewActive ? ' active' : ''}`}
+            aria-current={quickViewActive ? 'false' : 'page'}
             onClick={() => setSidebarOpen(false)}
           >
             <Users aria-hidden="true" size={18} />
             Employee Directory
           </NavLink>
+
+          <SidebarQuickLinks onNavigate={() => setSidebarOpen(false)} />
         </nav>
 
-        {/* Brand panel echoing the login screen's photo and tagline */}
-        <div className="sidebar-showcase">
-          <p className="sidebar-showcase-title">Your whole team, organised.</p>
-          <p className="sidebar-showcase-text">Every employee record, searchable in one place.</p>
-        </div>
       </aside>
 
       <div className="main-area">
