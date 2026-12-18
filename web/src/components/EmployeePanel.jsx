@@ -4,6 +4,7 @@ import { AlertDialog, Dialog } from 'radix-ui';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useEmployeeLinks from '../hooks/useEmployeeLinks.js';
 import { createEmployee, getDepartments, getEmployeeById, updateEmployee } from '../services/api.js';
 import { restoreFocus } from '../utils/focus.js';
 import DeleteEmployeeDialog from './DeleteEmployeeDialog.jsx';
@@ -13,7 +14,6 @@ import EmployeeForm from './EmployeeForm.jsx';
 import StatusBadge from './StatusBadge.jsx';
 
 const FORM_ID = 'employee-panel-form';
-const LIST_PATH = '/employees';
 
 // Clicks on a toast (e.g. its close button) must not count as "outside" and close the panel
 function ignoreToastInteraction(event) {
@@ -32,6 +32,8 @@ export default function EmployeePanel({ mode }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const { refresh } = useOutletContext();
+  // Every panel link keeps the directory's ?search/filter/sort/page so closing returns to the same view
+  const links = useEmployeeLinks();
 
   const isCreate = mode === 'create';
   const isEdit = mode === 'edit';
@@ -180,7 +182,7 @@ export default function EmployeePanel({ mode }) {
         loadedKey: `${saved.employeeId}|${reloadNonce}`,
       });
       setDirty(false);
-      navigate(`${LIST_PATH}/${saved.employeeId}`, { replace: true });
+      navigate(links.view(saved.employeeId), { replace: true });
     } catch (err) {
       // Map 400 fieldErrors or 409 duplicate-email conflict back to the form inputs
       const message = err?.message || 'Failed to save employee.';
@@ -220,7 +222,7 @@ export default function EmployeePanel({ mode }) {
       open
       onOpenChange={(open) => {
         if (!open) {
-          requestLeave(LIST_PATH);
+          requestLeave(links.list);
         }
       }}
     >
@@ -337,7 +339,7 @@ export default function EmployeePanel({ mode }) {
                 <Trash2 aria-hidden="true" size={16} />
                 Delete
               </button>
-              <Link to={`${LIST_PATH}/${employee.employeeId}/edit`} className="btn btn-primary">
+              <Link to={links.edit(employee.employeeId)} className="btn btn-primary">
                 <Pencil aria-hidden="true" size={16} />
                 Edit
               </Link>
@@ -351,7 +353,7 @@ export default function EmployeePanel({ mode }) {
                 <button
                   type="button"
                   className="btn btn-outline"
-                  onClick={() => requestLeave(isEdit ? `${LIST_PATH}/${id}` : LIST_PATH)}
+                  onClick={() => requestLeave(isEdit ? links.view(id) : links.list)}
                   disabled={submitting}
                 >
                   Cancel
@@ -420,7 +422,7 @@ export default function EmployeePanel({ mode }) {
               returnFocusRef={deleteButtonRef}
               onDeleted={() => {
                 refresh();
-                navigate(LIST_PATH, { replace: true });
+                navigate(links.list, { replace: true });
               }}
             />
           )}

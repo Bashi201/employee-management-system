@@ -42,6 +42,12 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 - [ ] **Combined Search + Department Filter:** Typing `"a"` and selecting `Engineering` triggers `GET /employees?name=a&departmentId=1`, returning only matching employees in that department.
 - [ ] **Clear Filters & Empty State:** Searching for a non-existent name (e.g., `"zzzz"`) shows the empty-results card with a **Clear filters** button that restores all employees. The toolbar button uses the same **Clear filters** label.
 - [ ] **Refetch Without Flicker:** Changing filters keeps the previous rows visible (dimmed) until the new results arrive; the skeleton appears only on first load.
+- [ ] **Loading Skeleton:** On first load (throttle the network in DevTools) the placeholder has the same columns and row height as the real table, so nothing jumps when data arrives.
+- [ ] **Status Filter:** Choosing **Active** or **Inactive** shows only those employees; the summary cards keep counting both statuses.
+- [ ] **Filters in the URL:** Search, department, status, sort and page appear in the address bar (e.g. `/employees?q=al&dept=1&status=ACTIVE`). Refreshing, using Back, or opening the link in a new tab restores the same view. Opening and closing an employee panel returns to the same filtered, sorted page.
+- [ ] **Sortable Columns:** Name, Department, Hire date and Status headers sort when clicked; clicking again reverses the order. The arrow icon and the header's `aria-sort` show the active column. The default is Hire date, newest first.
+- [ ] **Pagination:** With more than 10 matching employees, a bar shows "Showing 1–10 of N", a rows-per-page choice (10/25/50) and Previous/Next. Changing a filter or sort returns to page 1. Deleting the last row on the last page moves to the new last page.
+- [ ] **Sticky Header:** On a page of 50 rows, the navy table header stays visible while scrolling the table.
 
 ---
 
@@ -61,6 +67,7 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
   - Change the employee's Department and/or Job Title and save (`200 OK`).
   - Verify the updated values appear in the panel and in the list row behind it.
   - Query MySQL (`SELECT * FROM employee_change WHERE employee_id = <id> ORDER BY changed_at DESC;`) and confirm a new `employee_change` row was recorded with accurate `old_department`, `new_department`, `old_job_title`, `new_job_title`, and `changed_at`.
+- [ ] **History Timeline:** The profile panel's **History** section lists department and job-title changes newest first (date and time, "old → new"), or "No department or job-title changes recorded yet". After saving a department or job-title change, the new entry appears without a reload. `GET /employees/{id}/changes` returns the same rows (`404` for an unknown id).
 - [ ] **Unsaved Changes Guard:** In add or edit mode, change a field then press `Esc` (or ✕, backdrop, **Cancel**). A **Discard unsaved changes?** dialog appears with **Keep editing** focused. **Keep editing** returns to the form with edits intact; **Discard changes** closes it. With no edits, the panel closes immediately.
 - [ ] **Delete Employee:**
   - In view mode click **Delete**. A confirmation dialog titled **Delete {name}?** appears, warns that change history is erased, and suggests setting status to Inactive instead. **Cancel** has initial focus.
@@ -72,6 +79,8 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 
 ## 5. Error Responses & Edge Cases
 
+- [ ] **Future Hire Date:** The date picker does not offer future dates; typing one shows "Hire date cannot be in the future." and the API rejects it with `400` and `fieldErrors.hireDate`.
+- [ ] **Validate on Leave:** Changing a field to an invalid value (e.g. `bad-email`) and tabbing away shows its error immediately; tabbing through an untouched empty form shows no errors until submit.
 - [ ] **400 Client & Server Validation:** Submitting an empty form or malformed email highlights inline field errors before submission and moves focus to the first invalid field; sending invalid JSON directly to `POST /employees` returns `400 Bad Request` with `fieldErrors`.
 - [ ] **409 Duplicate Email (Create):** Creating an employee with an existing email (including different casing, e.g. `ALICE.PERERA@company.com`) returns `409 Conflict`, displays the conflict message under the Email field, and shows a **"Couldn't add employee"** error toast.
 - [ ] **409 Duplicate Email (Edit):** Editing an employee's email to match another employee's email returns `409 Conflict` and displays the conflict message.
@@ -97,3 +106,4 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 - [ ] **Page Titles:** The browser tab reads `Employees · HR Directory`, `{name} · HR Directory`, `Edit {name} · HR Directory` or `Add employee · HR Directory` as appropriate.
 - [ ] **Reduced Motion:** With the OS "reduce motion" setting on, the panel appears without the slide animation.
 - [ ] **Toasts:** Appear top-right, pause while hovered or focused, can be dismissed with ✕, and `Alt+T` moves focus to them.
+- [ ] **Keyboard Shortcuts:** On the directory, `/` focuses search, `N` opens **Add employee** and `?` opens the shortcuts list (also reachable from the profile menu → **Keyboard shortcuts**). Shortcuts do nothing while typing in a field or while a panel or dialog is open. Unticking **Enable single-key shortcuts** turns them off, and the choice survives a reload (WCAG 2.1.4).

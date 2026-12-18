@@ -1,6 +1,7 @@
 import { Building2, CalendarDays, Copy, Hourglass, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate, formatTenure } from '../utils/format.js';
+import EmployeeHistory from './EmployeeHistory.jsx';
 
 // One icon + label + value tile
 function InfoTile({ icon: Icon, label, children, wide = false }) {
@@ -70,6 +71,17 @@ export default function EmployeeDetails({ employee }) {
             {formatTenure(employee.hireDate)}
           </InfoTile>
         </dl>
+      </section>
+
+      <section aria-labelledby="profile-history-heading">
+        <h3 id="profile-history-heading" className="profile-section-title">
+          History
+        </h3>
+        {/* Keyed so a saved department or job-title change reloads the timeline */}
+        <EmployeeHistory
+          key={`${employee.employeeId}|${employee.departmentName}|${employee.jobTitle}`}
+          employeeId={employee.employeeId}
+        />
       </section>
     </div>
   );

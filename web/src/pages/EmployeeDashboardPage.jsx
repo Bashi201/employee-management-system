@@ -1,19 +1,41 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, UserCheck, Users, UserX } from 'lucide-react';
-import { Link, useOutlet } from 'react-router-dom';
+import { Link, useOutlet, useSearchParams } from 'react-router-dom';
 import DepartmentFilter from '../components/DepartmentFilter.jsx';
 import EmployeeList from '../components/EmployeeList.jsx';
 import SearchBox from '../components/SearchBox.jsx';
+import StatusFilter from '../components/StatusFilter.jsx';
 import SummaryCard from '../components/SummaryCard.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useEmployeeLinks from '../hooks/useEmployeeLinks.js';
 import { getDepartments, getEmployees } from '../services/api.js';
+import { applyListQuery, defaultDirFor, paginate, parseListQuery, sortEmployees } from '../utils/listQuery.js';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
 export default function EmployeeDashboardPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
+  // Search, filters, sort and page live in the URL, so refresh, Back and shared links keep them
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = parseListQuery(searchParams);
+  const links = useEmployeeLinks();
+
+  const updateQuery = useCallback(
+    (changes) => setSearchParams((prev) => applyListQuery(prev, changes), { replace: true }),
+    [setSearchParams],
+  );
+
+  // The input updates on every keystroke; the URL (and the fetch) follow after a short debounce
+  const [searchTerm, setSearchTerm] = useState(query.q);
+  const [syncedQ, setSyncedQ] = useState(query.q);
+  if (query.q !== syncedQ) {
+    // URL changed from outside the input (Back button, Clear filters): mirror it
+    setSyncedQ(query.q);
+    if (searchTerm.trim() !== query.q) {
+      setSearchTerm(query.q);
+    }
+  }
+  const debouncedSearch = query.q;
+  const selectedDepartmentId = query.dept;
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [departmentsState, setDepartmentsState] = useState({
@@ -42,19 +64,19 @@ export default function EmployeeDashboardPage() {
   // The open panel names the tab itself; only title the page when no panel is open
   useDocumentTitle(panel ? undefined : 'Employees');
 
-  // Debounce non-empty search input without synchronous setState inside the effect
+  // Debounce non-empty search input into the URL (a new search starts on page 1)
   useEffect(() => {
     const trimmed = searchTerm.trim();
-    if (!trimmed) {
+    if (!trimmed || trimmed === debouncedSearch) {
       return undefined;
     }
 
     const timer = setTimeout(() => {
-      setDebouncedSearch(trimmed);
+      updateQuery({ q: trimmed, page: 1 });
     }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerm, debouncedSearch, updateQuery]);
 
   // Load departments for the filter dropdown
   useEffect(() => {
@@ -109,20 +131,18 @@ export default function EmployeeDashboardPage() {
     return () => controller.abort();
   }, [debouncedSearch, selectedDepartmentId, reloadNonce, activeQueryKey]);
 
-  // Newest hires first; same hire date -> most recently added record first.
-  // ISO dates (YYYY-MM-DD) compare correctly as strings.
-  const employees = useMemo(
-    () =>
-      [...employeesState.data].sort(
-        (a, b) =>
-          String(b.hireDate ?? '').localeCompare(String(a.hireDate ?? '')) ||
-          b.employeeId - a.employeeId,
-      ),
-    [employeesState.data],
-  );
+  const employees = employeesState.data;
   const errorMessage = employeesState.error || departmentsState.error;
 
-  // Count total, active, and inactive employees for summary cards
+  // Status filter, sort (default: newest hires first) and paging run on the fetched list
+  const visibleEmployees = useMemo(() => {
+    const filtered = query.status ? employees.filter((emp) => emp.status === query.status) : employees;
+    return sortEmployees(filtered, query.sort, query.dir);
+  }, [employees, query.status, query.sort, query.dir]);
+  const pageInfo = paginate(visibleEmployees, query.page, query.size);
+
+  // Count total, active, and inactive employees for summary cards (before the status filter,
+  // so choosing "Inactive" doesn't zero the Active card)
   const { totalCount, activeCount, inactiveCount } = useMemo(() => {
     let active = 0;
     let inactive = 0;
@@ -140,21 +160,28 @@ export default function EmployeeDashboardPage() {
     };
   }, [employees]);
 
-  const hasActiveFilters = Boolean(searchTerm.trim() || selectedDepartmentId);
+  const resultCount = visibleEmployees.length;
+  const hasActiveFilters = Boolean(searchTerm.trim() || selectedDepartmentId || query.status);
 
-  // Update search text; clear debounced query immediately when input is emptied
+  // Update search text; clear the URL query immediately when the input is emptied
   const handleSearchChange = (nextValue) => {
     setSearchTerm(nextValue);
-    if (!nextValue.trim()) {
-      setDebouncedSearch('');
+    if (!nextValue.trim() && debouncedSearch) {
+      updateQuery({ q: '', page: 1 });
     }
   };
 
-  // Clear all search and department filters at once
+  // Clear search, department and status filters at once (sort and page size are kept)
   const handleResetFilters = () => {
     setSearchTerm('');
-    setDebouncedSearch('');
-    setSelectedDepartmentId('');
+    updateQuery({ q: '', dept: '', status: '', page: 1 });
+  };
+
+  // Clicking the active column flips direction; a new column starts at its natural direction
+  const handleSort = (sortKey) => {
+    const dir =
+      query.sort === sortKey ? (query.dir === 'asc' ? 'desc' : 'asc') : defaultDirFor(sortKey);
+    updateQuery({ sort: sortKey, dir, page: 1 });
   };
 
   return (
@@ -166,7 +193,7 @@ export default function EmployeeDashboardPage() {
             Search, filter, and manage employee records across all departments.
           </p>
         </div>
-        <Link to="/employees/new" className="btn btn-primary">
+        <Link to={links.create} className="btn btn-primary">
           <Plus aria-hidden="true" size={16} />
           Add employee
         </Link>
@@ -206,10 +233,12 @@ export default function EmployeeDashboardPage() {
 
             <DepartmentFilter
               value={selectedDepartmentId}
-              onChange={setSelectedDepartmentId}
+              onChange={(dept) => updateQuery({ dept, page: 1 })}
               departments={departmentsState.data}
               loading={departmentsLoading}
             />
+
+            <StatusFilter value={query.status} onChange={(status) => updateQuery({ status, page: 1 })} />
 
             <button
               type="button"
@@ -238,11 +267,21 @@ export default function EmployeeDashboardPage() {
 
       {/* Announce result counts to screen readers after each search or filter */}
       <p className="sr-only" role="status">
-        {initialLoading ? '' : `${totalCount} ${totalCount === 1 ? 'employee' : 'employees'} found`}
+        {initialLoading ? '' : `${resultCount} ${resultCount === 1 ? 'employee' : 'employees'} found`}
       </p>
 
       <EmployeeList
-        employees={employees}
+        employees={pageInfo.pageItems}
+        sort={query.sort}
+        dir={query.dir}
+        onSort={handleSort}
+        pagination={{
+          ...pageInfo,
+          total: resultCount,
+          size: query.size,
+          onPageChange: (page) => updateQuery({ page }),
+          onSizeChange: (size) => updateQuery({ size, page: 1 }),
+        }}
         loading={initialLoading}
         refreshing={employeesLoading && !initialLoading}
         hasActiveFilters={hasActiveFilters}

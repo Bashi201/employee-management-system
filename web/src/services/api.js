@@ -162,6 +162,11 @@ export function getEmployeeById(employeeId, options = {}) {
   return apiRequest(`/employees/${employeeId}`, options);
 }
 
+// Department / job-title change history for one employee, newest first
+export function getEmployeeChanges(employeeId, options = {}) {
+  return apiRequest(`/employees/${employeeId}/changes`, options);
+}
+
 // Create a new employee record
 export function createEmployee(employeeData, options = {}) {
   return apiRequest('/employees', {

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu, Users, X } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
+import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts.js';
 import useNow from '../hooks/useNow.js';
+import KeyboardShortcutsDialog from './KeyboardShortcutsDialog.jsx';
 import LiveClock from './LiveClock.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
 
@@ -12,6 +14,9 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const now = useNow();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const showShortcuts = useCallback(() => setShortcutsOpen(true), []);
+  const shortcuts = useKeyboardShortcuts(showShortcuts);
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
@@ -106,13 +111,22 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
           <div className="topbar-end">
             <LiveClock now={now} />
             <span className="topbar-divider" aria-hidden="true" />
-            {userEmail && <ProfileMenu userEmail={userEmail} onSignOut={onSignOut} />}
+            {userEmail && (
+              <ProfileMenu userEmail={userEmail} onSignOut={onSignOut} onShowShortcuts={showShortcuts} />
+            )}
           </div>
         </header>
 
         <main id="main" tabIndex={-1} className="page-container">
           {children || <Outlet />}
         </main>
+
+        <KeyboardShortcutsDialog
+          open={shortcutsOpen}
+          onOpenChange={setShortcutsOpen}
+          enabled={shortcuts.enabled}
+          onEnabledChange={shortcuts.setEnabled}
+        />
       </div>
     </div>
   );

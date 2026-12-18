@@ -1,5 +1,6 @@
 import { Building2, CalendarDays, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import useEmployeeLinks from '../hooks/useEmployeeLinks.js';
 import { formatDate } from '../utils/format.js';
 import EmployeeAvatar from './EmployeeAvatar.jsx';
 import EmployeeRowActions from './EmployeeRowActions.jsx';
@@ -9,13 +10,14 @@ import StatusBadge from './StatusBadge.jsx';
  * Mobile card for a single employee, with the same View / Edit / Delete actions as a table row.
  */
 export default function EmployeeCard({ employee, onDelete }) {
+  const links = useEmployeeLinks();
   return (
     <article className="card employee-card">
       <div className="employee-card-top">
         <EmployeeAvatar name={employee.name} size="md" />
         <div className="employee-card-identity">
           <h2 className="employee-card-heading">
-            <Link to={`/employees/${employee.employeeId}`} className="employee-card-title">
+            <Link to={links.view(employee.employeeId)} className="employee-card-title">
               {employee.name}
             </Link>
           </h2>

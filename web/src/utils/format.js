@@ -56,3 +56,20 @@ export function formatTenure(isoDate, now = new Date()) {
   }
   return parts.join(' ');
 }
+
+const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+// ISO local date-time ("2025-06-01T09:30:00") -> "1 Jun 2025, 9:30 am"
+export function formatDateTime(isoDateTime) {
+  if (!isoDateTime) {
+    return '—';
+  }
+  const date = new Date(isoDateTime);
+  return Number.isNaN(date.getTime()) ? String(isoDateTime) : dateTimeFormatter.format(date);
+}

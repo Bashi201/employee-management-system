@@ -13,6 +13,14 @@ const FIELD_IDS = {
   status: 'emp-status',
 };
 
+// Today's date as YYYY-MM-DD in the user's local time zone (what <input type="date"> uses)
+function todayIso() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 // Map existing employee fields (or create defaults) into controlled string inputs
 function buildInitialValues(initialValues) {
   return {
@@ -61,6 +69,8 @@ function validateValues(values) {
 
   if (!values.hireDate) {
     errors.hireDate = 'Hire date is required.';
+  } else if (values.hireDate > todayIso()) {
+    errors.hireDate = 'Hire date cannot be in the future.';
   }
 
   if (values.status !== 'ACTIVE' && values.status !== 'INACTIVE') {
@@ -139,6 +149,27 @@ export default function EmployeeForm({
     }
   };
 
+  // Check a field when the user leaves it, but only once they have changed it, so tabbing
+  // through an empty form doesn't raise errors early
+  const handleBlur = (field) => {
+    if (values[field] === initial[field]) {
+      return;
+    }
+    const message = validateValues(values)[field];
+    setClientErrors((prev) => {
+      if ((prev[field] || undefined) === message) {
+        return prev;
+      }
+      const next = { ...prev };
+      if (message) {
+        next[field] = message;
+      } else {
+        delete next[field];
+      }
+      return next;
+    });
+  };
+
   // Validate locally first, then pass trimmed payload + numeric departmentId to parent
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -171,6 +202,7 @@ export default function EmployeeForm({
       'aria-describedby': hasError ? `${id}-error` : undefined,
       'aria-required': true,
       disabled: submitting,
+      onBlur: () => handleBlur(field),
     };
   };
 
@@ -276,6 +308,7 @@ export default function EmployeeForm({
           <input
             {...fieldProps('hireDate')}
             type="date"
+            max={todayIso()}
             className={`form-input${fieldErrors.hireDate ? ' input-error' : ''}`}
             value={values.hireDate}
             onChange={(e) => handleChange('hireDate', e.target.value)}

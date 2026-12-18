@@ -1,4 +1,5 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { useRef } from 'react';
+import { ChevronDown, Keyboard, LogOut } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import EmployeeAvatar from './EmployeeAvatar.jsx';
 
@@ -6,7 +7,9 @@ import EmployeeAvatar from './EmployeeAvatar.jsx';
  * Profile icon in the top bar. Opens a menu showing who is signed in, with Sign out.
  * Radix DropdownMenu gives arrow-key navigation, Esc to close and focus return.
  */
-export default function ProfileMenu({ userEmail, onSignOut }) {
+export default function ProfileMenu({ userEmail, onSignOut, onShowShortcuts = null }) {
+  // When the menu hands off to the shortcuts dialog, don't pull focus back to the trigger
+  const openingDialogRef = useRef(false);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
@@ -18,7 +21,17 @@ export default function ProfileMenu({ userEmail, onSignOut }) {
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="menu" align="end" sideOffset={8}>
+        <DropdownMenu.Content
+          className="menu"
+          align="end"
+          sideOffset={8}
+          onCloseAutoFocus={(event) => {
+            if (openingDialogRef.current) {
+              event.preventDefault();
+              openingDialogRef.current = false;
+            }
+          }}
+        >
           <DropdownMenu.Label className="menu-label">
             <EmployeeAvatar name={userEmail} size="md" />
             <span className="menu-user">
@@ -26,6 +39,21 @@ export default function ProfileMenu({ userEmail, onSignOut }) {
               <span className="menu-user-email">{userEmail}</span>
             </span>
           </DropdownMenu.Label>
+          {typeof onShowShortcuts === 'function' && (
+            <>
+              <DropdownMenu.Separator className="menu-separator" />
+              <DropdownMenu.Item
+                className="menu-item"
+                onSelect={() => {
+                  openingDialogRef.current = true;
+                  onShowShortcuts();
+                }}
+              >
+                <Keyboard aria-hidden="true" size={16} />
+                Keyboard shortcuts
+              </DropdownMenu.Item>
+            </>
+          )}
           {typeof onSignOut === 'function' && (
             <>
               <DropdownMenu.Separator className="menu-separator" />
