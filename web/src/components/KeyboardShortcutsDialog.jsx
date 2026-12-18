@@ -12,12 +12,12 @@ const SHORTCUTS = [
  * Lists the keyboard shortcuts and lets the user switch single-key shortcuts off (WCAG 2.1.4).
  * Opened with "?" or from the profile menu.
  */
-export default function KeyboardShortcutsDialog({ open, onOpenChange, enabled, onEnabledChange }) {
+export default function KeyboardShortcutsDialog({ open, onOpenChange, enabled, onEnabledChange, returnFocusRef }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="confirm-overlay" />
-        <Dialog.Content className="confirm-dialog" onCloseAutoFocus={(event) => restoreFocus(event, null)}>
+        <Dialog.Content className="confirm-dialog" onCloseAutoFocus={(event) => restoreFocus(event, returnFocusRef?.current)}>
           <Dialog.Title className="confirm-title">Keyboard shortcuts</Dialog.Title>
           <Dialog.Description className="confirm-text">
             Shortcuts work anywhere in the directory except while you are typing in a field.

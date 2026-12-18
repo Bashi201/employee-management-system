@@ -1818,7 +1818,7 @@ button:focus-visible,
  * Sortable headers, sticky header, pagination
  * ------------------------------------------------------------------ */
 /* Header stays visible while scrolling long pages of rows */
-.employee-table-view .table-wrapper {
+.employee-table-view .table-wrapper.is-scrollable {
   max-height: 70vh;
   overflow: auto;
 }

@@ -15,7 +15,12 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
   const menuButtonRef = useRef(null);
   const now = useNow();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const showShortcuts = useCallback(() => setShortcutsOpen(true), []);
+  // Element to refocus when the shortcuts dialog closes (the menu trigger, or whatever had focus)
+  const shortcutsOpenerRef = useRef(null);
+  const showShortcuts = useCallback((opener) => {
+    shortcutsOpenerRef.current = opener instanceof HTMLElement ? opener : document.activeElement;
+    setShortcutsOpen(true);
+  }, []);
   const shortcuts = useKeyboardShortcuts(showShortcuts);
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -126,6 +131,7 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
           onOpenChange={setShortcutsOpen}
           enabled={shortcuts.enabled}
           onEnabledChange={shortcuts.setEnabled}
+          returnFocusRef={shortcutsOpenerRef}
         />
       </div>
     </div>

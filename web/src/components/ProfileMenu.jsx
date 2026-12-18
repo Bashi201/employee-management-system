@@ -10,10 +10,11 @@ import EmployeeAvatar from './EmployeeAvatar.jsx';
 export default function ProfileMenu({ userEmail, onSignOut, onShowShortcuts = null }) {
   // When the menu hands off to the shortcuts dialog, don't pull focus back to the trigger
   const openingDialogRef = useRef(false);
+  const triggerRef = useRef(null);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className="profile-trigger" aria-label={`Account menu for ${userEmail}`}>
+        <button ref={triggerRef} type="button" className="profile-trigger" aria-label={`Account menu for ${userEmail}`}>
           <EmployeeAvatar name={userEmail} size="sm" />
           <span className="profile-trigger-name">{userEmail.split('@')[0]}</span>
           <ChevronDown aria-hidden="true" size={16} className="profile-trigger-chevron" />
@@ -46,7 +47,7 @@ export default function ProfileMenu({ userEmail, onSignOut, onShowShortcuts = nu
                 className="menu-item"
                 onSelect={() => {
                   openingDialogRef.current = true;
-                  onShowShortcuts();
+                  onShowShortcuts(triggerRef.current);
                 }}
               >
                 <Keyboard aria-hidden="true" size={16} />

@@ -27,13 +27,23 @@ export default function EmployeeDashboardPage() {
   // The input updates on every keystroke; the URL (and the fetch) follow after a short debounce
   const [searchTerm, setSearchTerm] = useState(query.q);
   const [syncedQ, setSyncedQ] = useState(query.q);
+  // Last q the input itself wrote, so that write never overwrites characters typed since
+  // (set before the URL update, so it is never older than the q it guards)
+  const [writtenQ, setWrittenQ] = useState(query.q);
   if (query.q !== syncedQ) {
-    // URL changed from outside the input (Back button, Clear filters): mirror it
     setSyncedQ(query.q);
-    if (searchTerm.trim() !== query.q) {
+    // Only mirror URL changes made elsewhere (Back button, a shared link) into the input
+    if (query.q !== writtenQ && searchTerm.trim() !== query.q) {
       setSearchTerm(query.q);
     }
   }
+  const writeSearch = useCallback(
+    (q) => {
+      setWrittenQ(q);
+      updateQuery({ q, page: 1 });
+    },
+    [updateQuery],
+  );
   const debouncedSearch = query.q;
   const selectedDepartmentId = query.dept;
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -72,11 +82,11 @@ export default function EmployeeDashboardPage() {
     }
 
     const timer = setTimeout(() => {
-      updateQuery({ q: trimmed, page: 1 });
+      writeSearch(trimmed);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [searchTerm, debouncedSearch, updateQuery]);
+  }, [searchTerm, debouncedSearch, writeSearch]);
 
   // Load departments for the filter dropdown
   useEffect(() => {
@@ -167,13 +177,14 @@ export default function EmployeeDashboardPage() {
   const handleSearchChange = (nextValue) => {
     setSearchTerm(nextValue);
     if (!nextValue.trim() && debouncedSearch) {
-      updateQuery({ q: '', page: 1 });
+      writeSearch('');
     }
   };
 
   // Clear search, department and status filters at once (sort and page size are kept)
   const handleResetFilters = () => {
     setSearchTerm('');
+    setWrittenQ('');
     updateQuery({ q: '', dept: '', status: '', page: 1 });
   };
 

@@ -134,7 +134,8 @@ export default function EmployeeList({
   return (
     <div className={`employee-results${refreshing ? ' is-refreshing' : ''}`} aria-busy={refreshing}>
       <div className="card employee-table-view">
-        <div className="table-wrapper">
+        {/* Long pages (25/50 rows) scroll inside the card so the header stays in view */}
+        <div className={`table-wrapper${pagination?.size > PAGE_SIZES[0] ? ' is-scrollable' : ''}`}>
           <table className="data-table">
             <caption className="sr-only">
               Employees, sorted by {SORT_LABELS[sort]}, {dir === 'asc' ? 'ascending' : 'descending'}
