@@ -26,7 +26,8 @@ import com.employeedirectory.api.security.InvalidFirebaseTokenException;
 import com.employeedirectory.api.security.VerifiedFirebaseUser;
 import com.employeedirectory.api.service.EmployeeService;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -248,14 +249,14 @@ class EmployeeControllerTest {
     @Test
     void getEmployeeChangesReturnsHistory() throws Exception {
         when(employeeService.getEmployeeChanges(1L)).thenReturn(List.of(new EmployeeChangeResponse(
-                5L, "Engineering", "Finance", "Engineer", "Analyst", LocalDateTime.of(2025, 6, 1, 9, 30))));
+                5L, "Engineering", "Finance", "Engineer", "Analyst", OffsetDateTime.of(2025, 6, 1, 9, 30, 0, 0, ZoneOffset.UTC))));
 
         mockMvc.perform(get("/employees/1/changes")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].changeId").value(5))
                 .andExpect(jsonPath("$[0].newDepartment").value("Finance"))
-                .andExpect(jsonPath("$[0].changedAt").value("2025-06-01T09:30:00"));
+                .andExpect(jsonPath("$[0].changedAt").value("2025-06-01T09:30:00Z"));
     }
 
     @Test

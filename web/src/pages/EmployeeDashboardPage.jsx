@@ -14,7 +14,9 @@ import { applyListQuery, defaultDirFor, paginate, parseListQuery, sortEmployees 
 const SEARCH_DEBOUNCE_MS = 250;
 
 export default function EmployeeDashboardPage() {
-  // Search, filters, sort and page live in the URL, so refresh, Back and shared links keep them
+  // Search, filters, sort and page live in the URL, so a refresh, a shared link or closing a
+  // panel keeps them. Changes replace the history entry, so Back leaves the directory rather
+  // than stepping through every filter tweak.
   const [searchParams, setSearchParams] = useSearchParams();
   const query = parseListQuery(searchParams);
   const links = useEmployeeLinks();
@@ -33,8 +35,13 @@ export default function EmployeeDashboardPage() {
   if (query.q !== syncedQ) {
     setSyncedQ(query.q);
     // Only mirror URL changes made elsewhere (Back button, a shared link) into the input
-    if (query.q !== writtenQ && searchTerm.trim() !== query.q) {
-      setSearchTerm(query.q);
+    if (query.q !== writtenQ) {
+      // From here on this outside value is the baseline, so returning to an earlier search
+      // (e.g. Back after the sidebar link cleared it) refills the input too
+      setWrittenQ(query.q);
+      if (searchTerm.trim() !== query.q) {
+        setSearchTerm(query.q);
+      }
     }
   }
   const writeSearch = useCallback(

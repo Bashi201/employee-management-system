@@ -2,6 +2,8 @@ package com.employeedirectory.api;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -12,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.employeedirectory.api.dto.EmployeeRequest;
 import com.employeedirectory.api.entity.Department;
 import com.employeedirectory.api.entity.Employee;
 import com.employeedirectory.api.entity.EmployeeChange;
@@ -22,7 +25,9 @@ import com.employeedirectory.api.repository.EmployeeRepository;
 import com.employeedirectory.api.security.FirebaseTokenVerifier;
 import com.employeedirectory.api.security.InvalidFirebaseTokenException;
 import com.employeedirectory.api.security.VerifiedFirebaseUser;
+import jakarta.validation.ValidatorFactory;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +47,9 @@ class EmployeeDirectoryIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ValidatorFactory validatorFactory;
 
     @Autowired
     private DepartmentRepository departmentRepository;
@@ -130,6 +138,21 @@ class EmployeeDirectoryIntegrationTest {
                         .header("Access-Control-Request-Method", "GET"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void hireDateValidationAcceptsTodayInEveryTimeZoneButRejectsLaterDates() {
+        // Clock sits in the earliest time zone, so "today" for any user is never "future"
+        assertEquals(ZoneOffset.ofHours(14), validatorFactory.getClockProvider().getClock().getZone());
+
+        LocalDate latestToday = LocalDate.now(ZoneOffset.ofHours(14));
+        assertTrue(validatorFactory.getValidator().validateProperty(requestHiredOn(latestToday), "hireDate").isEmpty());
+        assertFalse(validatorFactory.getValidator()
+                .validateProperty(requestHiredOn(latestToday.plusDays(1)), "hireDate").isEmpty());
+    }
+
+    private static EmployeeRequest requestHiredOn(LocalDate hireDate) {
+        return new EmployeeRequest("Name", "name@company.com", "Engineer", 1L, hireDate, EmployeeStatus.ACTIVE);
     }
 
     @Test

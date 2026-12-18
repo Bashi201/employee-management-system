@@ -12,6 +12,7 @@ import com.employeedirectory.api.repository.DepartmentRepository;
 import com.employeedirectory.api.repository.EmployeeChangeRepository;
 import com.employeedirectory.api.repository.EmployeeRepository;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -152,7 +153,7 @@ public class EmployeeService {
                         change.getNewDepartment(),
                         change.getOldJobTitle(),
                         change.getNewJobTitle(),
-                        change.getChangedAt()))
+                        change.getChangedAt().atZone(ZoneId.systemDefault()).toOffsetDateTime()))
                 .toList();
     }
 

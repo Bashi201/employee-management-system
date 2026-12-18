@@ -23,6 +23,7 @@ import com.employeedirectory.api.repository.EmployeeChangeRepository;
 import com.employeedirectory.api.repository.EmployeeRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -242,7 +243,9 @@ class EmployeeServiceTest {
         assertEquals(2L, history.get(0).changeId());
         assertEquals("Engineer", history.get(0).oldJobTitle());
         assertEquals("Lead", history.get(0).newJobTitle());
-        assertEquals(LocalDateTime.of(2025, 6, 1, 9, 0), history.get(0).changedAt());
+        // Server-local time is sent with its offset so browsers in other zones show the right time
+        assertEquals(LocalDateTime.of(2025, 6, 1, 9, 0).atZone(ZoneId.systemDefault()).toOffsetDateTime(),
+                history.get(0).changedAt());
     }
 
     @Test
