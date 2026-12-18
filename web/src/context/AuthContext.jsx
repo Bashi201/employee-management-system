@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
@@ -45,11 +49,12 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Sign in an existing user with email and password
-  const login = useCallback(async (email, password) => {
+  // Sign in an existing user; without rememberMe the session ends when the tab closes
+  const login = useCallback(async (email, password, rememberMe = true) => {
     if (!auth) {
       throw new Error(firebaseConfigError);
     }
+    await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
     const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
     return credential.user;
   }, []);
@@ -59,8 +64,17 @@ export function AuthProvider({ children }) {
     if (!auth) {
       throw new Error(firebaseConfigError);
     }
+    await setPersistence(auth, browserLocalPersistence);
     const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
     return credential.user;
+  }, []);
+
+  // Email a password reset link
+  const resetPassword = useCallback(async (email) => {
+    if (!auth) {
+      throw new Error(firebaseConfigError);
+    }
+    await sendPasswordResetEmail(auth, email.trim());
   }, []);
 
   // Sign out the current Firebase user
@@ -88,10 +102,11 @@ export function AuthProvider({ children }) {
       firebaseConfigError,
       login,
       register,
+      resetPassword,
       logout,
       getIdToken,
     }),
-    [currentUser, loading, login, register, logout, getIdToken],
+    [currentUser, loading, login, register, resetPassword, logout, getIdToken],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

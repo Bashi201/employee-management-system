@@ -17,7 +17,7 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 
 - [ ] **Unauthenticated Redirect:** Visiting `/`, `/employees`, `/employees/new`, `/employees/1`, or `/employees/1/edit` while logged out redirects to `/login`.
 - [ ] **Backend 401 Enforcement:** Calling `GET http://localhost:8080/employees` or `GET http://localhost:8080/departments` without an `Authorization: Bearer <token>` header (or with an invalid token) returns `401 Unauthorized` JSON.
-- [ ] **Registration Flow:** On `/login`, switch to **Create Account**, enter a valid email and password (`>= 6` chars), and confirm registration creates the user in Firebase and redirects to `/`.
+- [ ] **Registration Flow:** On `/login`, click **Create one here**, enter a valid email and password (`>= 6` chars), and confirm registration creates the user in Firebase and redirects to `/`.
 - [ ] **Registration Validation Errors:**
   - Submitting mismatched passwords shows `"Passwords do not match."`
   - Submitting an existing email triggers Firebase `auth/email-already-in-use` error message.
@@ -26,6 +26,8 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 - [ ] **Login Flow & Error Handling:**
   - Wrong password shows `"Invalid email or password."`
   - Valid credentials sign in and redirect to `/`.
+- [ ] **Remember Me:** Signing in with it unticked ends the session when the tab is closed; ticked keeps the user signed in.
+- [ ] **Forgotten Password:** Entering an email and clicking **Forgotten Password** shows a confirmation and Firebase sends a reset link.
 - [ ] **Refresh Persistence:** Refreshing the browser (`F5`) while on `/` or `/employees/1` keeps the user signed in without flashing `/login`.
 
 ---

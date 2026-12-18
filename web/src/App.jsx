@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import DashboardLayout from './components/DashboardLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -6,7 +7,9 @@ import { useAuth } from './context/authContext.js';
 import EmployeeDashboardPage from './pages/EmployeeDashboardPage.jsx';
 import EmployeeDetailsPage from './pages/EmployeeDetailsPage.jsx';
 import EmployeeFormPage from './pages/EmployeeFormPage.jsx';
-import LoginPage from './pages/LoginPage.jsx';
+
+// Loaded on demand: its form and animation libraries are not needed once signed in
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
 
 // Connects DashboardLayout's sign-out button to auth state and router
 function AuthenticatedDashboard() {
@@ -27,7 +30,14 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/login"
+            element={
+              <Suspense fallback={null}>
+                <LoginPage />
+              </Suspense>
+            }
+          />
           <Route element={<ProtectedRoute />}>
             <Route element={<AuthenticatedDashboard />}>
               <Route path="/" element={<EmployeeDashboardPage />} />
