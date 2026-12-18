@@ -15,10 +15,10 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const now = useNow();
-  // A sidebar quick view (status or department filter) takes the highlight from the main link
+  // A sidebar quick view (status filter) takes the highlight from the main link
   const { search } = useLocation();
   const params = new URLSearchParams(search);
-  const quickViewActive = params.has('status') || params.has('dept');
+  const quickViewActive = params.has('status');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Element to refocus when the shortcuts dialog closes (the menu trigger, or whatever had focus)
   const shortcutsOpenerRef = useRef(null);
