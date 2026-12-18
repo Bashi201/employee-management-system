@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.employeedirectory.api.config.CorsConfig;
+import com.employeedirectory.api.dto.EmployeeChangeResponse;
 import com.employeedirectory.api.dto.EmployeeResponse;
 import com.employeedirectory.api.entity.EmployeeStatus;
 import com.employeedirectory.api.exception.DuplicateEmailException;
@@ -25,6 +26,7 @@ import com.employeedirectory.api.security.InvalidFirebaseTokenException;
 import com.employeedirectory.api.security.VerifiedFirebaseUser;
 import com.employeedirectory.api.service.EmployeeService;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -241,6 +243,50 @@ class EmployeeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.jobTitle").value("Staff Software Engineer"))
                 .andExpect(jsonPath("$.departmentName").value("Human Resources"));
+    }
+
+    @Test
+    void getEmployeeChangesReturnsHistory() throws Exception {
+        when(employeeService.getEmployeeChanges(1L)).thenReturn(List.of(new EmployeeChangeResponse(
+                5L, "Engineering", "Finance", "Engineer", "Analyst", LocalDateTime.of(2025, 6, 1, 9, 30))));
+
+        mockMvc.perform(get("/employees/1/changes")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].changeId").value(5))
+                .andExpect(jsonPath("$[0].newDepartment").value("Finance"))
+                .andExpect(jsonPath("$[0].changedAt").value("2025-06-01T09:30:00"));
+    }
+
+    @Test
+    void getEmployeeChangesReturns404WhenEmployeeMissing() throws Exception {
+        when(employeeService.getEmployeeChanges(999L))
+                .thenThrow(new ResourceNotFoundException("Employee not found with id: 999"));
+
+        mockMvc.perform(get("/employees/999/changes")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createEmployeeReturns400WhenHireDateInFuture() throws Exception {
+        String payload = """
+                {
+                  "name": "Future Hire",
+                  "email": "future@company.com",
+                  "jobTitle": "Engineer",
+                  "departmentId": 1,
+                  "hireDate": "%s",
+                  "status": "ACTIVE"
+                }
+                """.formatted(LocalDate.now().plusDays(30));
+
+        mockMvc.perform(post("/employees")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.hireDate").value("Hire date cannot be in the future"));
     }
 
     @Test

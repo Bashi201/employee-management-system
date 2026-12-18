@@ -1,5 +1,6 @@
 package com.employeedirectory.api.service;
 
+import com.employeedirectory.api.dto.EmployeeChangeResponse;
 import com.employeedirectory.api.dto.EmployeeRequest;
 import com.employeedirectory.api.dto.EmployeeResponse;
 import com.employeedirectory.api.entity.Department;
@@ -135,6 +136,24 @@ public class EmployeeService {
             log.error("Failed to update employee id={}", employeeId);
             throw ex;
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<EmployeeChangeResponse> getEmployeeChanges(Long employeeId) {
+        // 404 for unknown employees rather than an empty history
+        if (!employeeRepository.existsById(employeeId)) {
+            throw new ResourceNotFoundException("Employee not found with id: " + employeeId);
+        }
+        return employeeChangeRepository.findByEmployeeEmployeeIdOrderByChangedAtDescChangeIdDesc(employeeId)
+                .stream()
+                .map(change -> new EmployeeChangeResponse(
+                        change.getChangeId(),
+                        change.getOldDepartment(),
+                        change.getNewDepartment(),
+                        change.getOldJobTitle(),
+                        change.getNewJobTitle(),
+                        change.getChangedAt()))
+                .toList();
     }
 
     @Transactional

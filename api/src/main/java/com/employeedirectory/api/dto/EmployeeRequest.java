@@ -4,6 +4,7 @@ import com.employeedirectory.api.entity.EmployeeStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
@@ -28,6 +29,7 @@ public record EmployeeRequest(
         Long departmentId,
 
         @NotNull(message = "Hire date is required")
+        @PastOrPresent(message = "Hire date cannot be in the future")
         LocalDate hireDate,
 
         @NotNull(message = "Status is required")

@@ -1,5 +1,6 @@
 package com.employeedirectory.api.controller;
 
+import com.employeedirectory.api.dto.EmployeeChangeResponse;
 import com.employeedirectory.api.dto.EmployeeRequest;
 import com.employeedirectory.api.dto.EmployeeResponse;
 import com.employeedirectory.api.service.EmployeeService;
@@ -50,6 +51,13 @@ public class EmployeeController {
     public ResponseEntity<EmployeeResponse> getEmployeeById(@PathVariable Long id) {
         log.debug("GET /employees/{}", id);
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
+    }
+
+    // Department and job-title change history for one employee, newest first
+    @GetMapping("/{id}/changes")
+    public ResponseEntity<List<EmployeeChangeResponse>> getEmployeeChanges(@PathVariable Long id) {
+        log.debug("GET /employees/{}/changes", id);
+        return ResponseEntity.ok(employeeService.getEmployeeChanges(id));
     }
 
     // Validate input, create employee, and return 201 Created with Location header

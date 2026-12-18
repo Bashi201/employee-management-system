@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.employeedirectory.api.dto.EmployeeChangeResponse;
 import com.employeedirectory.api.dto.EmployeeRequest;
 import com.employeedirectory.api.dto.EmployeeResponse;
 import com.employeedirectory.api.entity.Department;
@@ -21,6 +22,7 @@ import com.employeedirectory.api.repository.DepartmentRepository;
 import com.employeedirectory.api.repository.EmployeeChangeRepository;
 import com.employeedirectory.api.repository.EmployeeRepository;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -216,6 +218,38 @@ class EmployeeServiceTest {
         assertEquals("Human Resources", change.getNewDepartment());
         assertEquals("Engineer", change.getOldJobTitle());
         assertEquals("HR Lead", change.getNewJobTitle());
+    }
+
+    @Test
+    void getEmployeeChangesMapsHistoryNewestFirst() {
+        Department eng = makeDepartment(1L, "Engineering");
+        Employee alice = makeEmployee(10L, "Alice", "alice@company.com", "Lead", eng);
+        EmployeeChange newer = new EmployeeChange();
+        newer.setChangeId(2L);
+        newer.setEmployee(alice);
+        newer.setOldDepartment("Engineering");
+        newer.setNewDepartment("Engineering");
+        newer.setOldJobTitle("Engineer");
+        newer.setNewJobTitle("Lead");
+        newer.setChangedAt(LocalDateTime.of(2025, 6, 1, 9, 0));
+        when(employeeRepository.existsById(10L)).thenReturn(true);
+        when(employeeChangeRepository.findByEmployeeEmployeeIdOrderByChangedAtDescChangeIdDesc(10L))
+                .thenReturn(List.of(newer));
+
+        List<EmployeeChangeResponse> history = employeeService.getEmployeeChanges(10L);
+
+        assertEquals(1, history.size());
+        assertEquals(2L, history.get(0).changeId());
+        assertEquals("Engineer", history.get(0).oldJobTitle());
+        assertEquals("Lead", history.get(0).newJobTitle());
+        assertEquals(LocalDateTime.of(2025, 6, 1, 9, 0), history.get(0).changedAt());
+    }
+
+    @Test
+    void getEmployeeChangesThrowsWhenEmployeeMissing() {
+        when(employeeRepository.existsById(999L)).thenReturn(false);
+
+        assertThrows(ResourceNotFoundException.class, () -> employeeService.getEmployeeChanges(999L));
     }
 
     @Test

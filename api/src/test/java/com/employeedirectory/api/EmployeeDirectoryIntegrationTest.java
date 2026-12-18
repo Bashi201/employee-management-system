@@ -372,6 +372,14 @@ class EmployeeDirectoryIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.departmentName").value("Finance"));
 
+        // History endpoint returns the same two rows, newest first
+        mockMvc.perform(get("/employees/{id}/changes", alice.getEmployeeId())
+                        .header(HttpHeaders.AUTHORIZATION, VALID_AUTH_HEADER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].newDepartment").value("Finance"))
+                .andExpect(jsonPath("$[1].newJobTitle").value("Staff Engineer"));
+
         List<EmployeeChange> changes = employeeChangeRepository
                 .findByEmployeeEmployeeIdOrderByChangedAtDescChangeIdDesc(alice.getEmployeeId());
         assertEquals(2, changes.size());
