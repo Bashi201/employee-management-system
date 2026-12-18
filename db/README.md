@@ -7,6 +7,7 @@ This folder contains the MySQL 8 database design and SQL scripts for the **Emplo
 - [er-diagram.md](er-diagram.md) — Entity-Relationship diagram, foreign key rules, and index justifications.
 - [schema.sql](schema.sql) — Creates the `department`, `employee`, and `employee_change` tables, constraints, and indexes.
 - [seed.sql](seed.sql) — Inserts sample departments, employees, and sample change-history records for local development.
+- [seed-more.sql](seed-more.sql) — Optional: 24 more employees and extra change history (useful for pagination, sorting and the History timeline). Safe to re-run.
 - [queries.sql](queries.sql) — Reference SQL queries for listing, searching, filtering, employee details, and change history.
 
 ## How to Run the Scripts
@@ -26,4 +27,5 @@ Run them in order:
 ```bash
 mysql -u root -p < db/schema.sql
 mysql -u root -p < db/seed.sql
+mysql -u root -p < db/seed-more.sql   # optional extra demo data
 ```

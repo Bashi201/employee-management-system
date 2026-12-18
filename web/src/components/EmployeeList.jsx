@@ -164,9 +164,13 @@ export default function EmployeeList({
                       </Link>
                     </span>
                   </td>
-                  <td>{employee.jobTitle}</td>
+                  <td className="cell-truncate" title={employee.jobTitle}>
+                    {employee.jobTitle}
+                  </td>
                   <td>{employee.departmentName}</td>
-                  <td>{employee.email}</td>
+                  <td className="cell-truncate cell-truncate-wide" title={employee.email}>
+                    {employee.email}
+                  </td>
                   <td>
                     <time dateTime={employee.hireDate}>{formatDate(employee.hireDate)}</time>
                   </td>
