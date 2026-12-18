@@ -11,6 +11,7 @@ import DeleteEmployeeDialog from './DeleteEmployeeDialog.jsx';
 import EmployeeAvatar from './EmployeeAvatar.jsx';
 import EmployeeDetails from './EmployeeDetails.jsx';
 import EmployeeForm from './EmployeeForm.jsx';
+import { FormSkeleton, ProfileBodySkeleton, ProfileHeaderSkeleton } from './Skeletons.jsx';
 import StatusBadge from './StatusBadge.jsx';
 
 const FORM_ID = 'employee-panel-form';
@@ -234,7 +235,19 @@ export default function EmployeePanel({ mode }) {
           onPointerDownOutside={ignoreToastInteraction}
           onInteractOutside={ignoreToastInteraction}
         >
-          {!isForm && employee ? (
+          {!isForm && loading ? (
+            // Profile-shaped placeholder; the visually hidden title keeps the dialog named
+            <header className="profile-hero">
+              <Dialog.Title className="sr-only">{title}</Dialog.Title>
+              <Dialog.Description className="sr-only">{description}</Dialog.Description>
+              <Dialog.Close asChild>
+                <button type="button" className="icon-btn icon-btn-on-dark profile-close" aria-label="Close panel">
+                  <X aria-hidden="true" size={20} />
+                </button>
+              </Dialog.Close>
+              <ProfileHeaderSkeleton />
+            </header>
+          ) : !isForm && employee ? (
             // Profile header: cover band with the avatar overlapping it; name and details sit below
             <header className="profile-hero">
               <div className="profile-cover" aria-hidden="true" />
@@ -270,13 +283,7 @@ export default function EmployeePanel({ mode }) {
           )}
 
           <div className="panel-body" aria-busy={busy || loading}>
-            {loading && (
-              <div className="loading-panel" role="status" aria-label="Loading employee">
-                <div className="skeleton-row short" />
-                <div className="skeleton-row" />
-                <div className="skeleton-row medium" />
-              </div>
-            )}
+            {loading && (isForm ? <FormSkeleton /> : <ProfileBodySkeleton />)}
 
             {loadError && (
               <div className="alert alert-error" role="alert">

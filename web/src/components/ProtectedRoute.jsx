@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/authContext.js';
+import { AppShellSkeleton } from './Skeletons.jsx';
 
 /**
  * Guards protected dashboard routes and redirects unauthenticated visitors to /login.
@@ -10,15 +11,7 @@ export default function ProtectedRoute({ children = null }) {
 
   // Wait for Firebase session check before redirecting
   if (loading) {
-    return (
-      <div className="auth-page">
-        <div className="card auth-card">
-          <div className="card-body" style={{ textAlign: 'center', padding: '2rem' }}>
-            <p className="page-subtitle">Checking authentication session...</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   // Redirect unauthenticated users to /login while preserving intended route

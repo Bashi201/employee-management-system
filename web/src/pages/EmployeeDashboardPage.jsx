@@ -221,20 +221,23 @@ export default function EmployeeDashboardPage() {
         <SummaryCard
           icon={Users}
           label="Total employees"
-          value={initialLoading ? '—' : totalCount}
+          value={totalCount}
+          loading={initialLoading}
           meta={hasActiveFilters ? 'Matching current filters' : 'Across all departments'}
         />
         <SummaryCard
           icon={UserCheck}
           label="Active"
-          value={initialLoading ? '—' : activeCount}
+          value={activeCount}
+          loading={initialLoading}
           share={initialLoading || totalCount === 0 ? null : activeCount / totalCount}
           meta="currently working"
         />
         <SummaryCard
           icon={UserX}
           label="Inactive"
-          value={initialLoading ? '—' : inactiveCount}
+          value={inactiveCount}
+          loading={initialLoading}
           share={initialLoading || totalCount === 0 ? null : inactiveCount / totalCount}
           meta="former or on leave"
         />

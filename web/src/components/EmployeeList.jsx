@@ -9,10 +9,10 @@ import EmployeeAvatar from './EmployeeAvatar.jsx';
 import EmployeeCard from './EmployeeCard.jsx';
 import EmployeeRowActions from './EmployeeRowActions.jsx';
 import Pagination from './Pagination.jsx';
+import { EmployeeListSkeleton } from './Skeletons.jsx';
 import StatusBadge from './StatusBadge.jsx';
 
 const SORT_LABELS = { name: 'name', department: 'department', hireDate: 'hire date', status: 'status' };
-const SKELETON_ROWS = 6;
 
 // Column header that sorts on click. aria-sort sits on the <th>, only for the active column.
 function SortableHeader({ sortKey, label, sort, dir, onSort }) {
@@ -28,58 +28,6 @@ function SortableHeader({ sortKey, label, sort, dir, onSort }) {
   );
 }
 
-// Loading placeholder shaped like the real table (and cards on mobile), so nothing jumps on load
-function EmployeeListSkeleton() {
-  const rows = Array.from({ length: SKELETON_ROWS }, (_, index) => index);
-  return (
-    <div role="status" aria-label="Loading employees">
-      <div className="card employee-table-view" aria-hidden="true">
-        <div className="table-wrapper">
-          <table className="data-table">
-            <thead>
-              <tr>
-                {['Name', 'Job title', 'Department', 'Email', 'Hire date', 'Status', ''].map((label) => (
-                  <th key={label || 'actions'}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row}>
-                  <td>
-                    <span className="employee-name-cell">
-                      <span className="skeleton-avatar" />
-                      <span className="skeleton-line" style={{ width: `${60 + ((row * 17) % 30)}%` }} />
-                    </span>
-                  </td>
-                  <td><span className="skeleton-line" /></td>
-                  <td><span className="skeleton-line short" /></td>
-                  <td><span className="skeleton-line" /></td>
-                  <td><span className="skeleton-line short" /></td>
-                  <td><span className="skeleton-pill" /></td>
-                  <td><span className="skeleton-line short" /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <ul className="employee-cards-view" aria-hidden="true">
-        {rows.slice(0, 3).map((row) => (
-          <li key={row} className="card employee-card skeleton-card">
-            <span className="skeleton-avatar skeleton-avatar-md" />
-            <span className="skeleton-line" />
-            <span className="skeleton-line short" />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/**
- * Responsive employee listing: table on desktop widths and stacked cards on mobile widths.
- */
 export default function EmployeeList({
   employees,
   sort = 'hireDate',

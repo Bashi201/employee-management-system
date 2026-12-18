@@ -23,6 +23,7 @@
   --color-border-strong: #cbd5e1;
   --color-card-border: var(--color-card-border);
   --color-skeleton: #e2e8f0;
+  --color-skeleton-highlight: #f5f7fa;
 
   /* Text */
   --color-text: #0f172a;
@@ -73,6 +74,7 @@
   --color-border-strong: #34445f;
   --color-card-border: #24324b;
   --color-skeleton: #22304a;
+  --color-skeleton-highlight: #2e3e5c;
 
   --color-text: #e6ecf5;
   --color-text-secondary: #b6c2d6;
@@ -1078,26 +1080,9 @@ a:hover {
 }
 
 /* Loading & Empty States */
-.loading-panel {
-  padding: var(--space-6);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
 
-.skeleton-row {
-  height: 18px;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-skeleton);
-}
 
-.skeleton-row.short {
-  width: 45%;
-}
 
-.skeleton-row.medium {
-  width: 72%;
-}
 
 .empty-state {
   padding: var(--space-8) var(--space-5);
@@ -1403,9 +1388,6 @@ button:focus-visible,
   padding: var(--space-5);
 }
 
-.panel-body .loading-panel {
-  padding: 0;
-}
 
 .panel-body .form-grid {
   grid-template-columns: minmax(0, 1fr);
@@ -1811,9 +1793,6 @@ button:focus-visible,
   color: var(--color-text-muted);
 }
 
-.timeline-loading {
-  padding: 0;
-}
 
 /* ------------------------------------------------------------------
  * Sortable headers, sticky header, pagination
@@ -1909,66 +1888,6 @@ button:focus-visible,
   font-weight: 600;
   color: var(--color-text);
   white-space: nowrap;
-}
-
-/* ------------------------------------------------------------------
- * Table-shaped loading skeleton
- * ------------------------------------------------------------------ */
-.skeleton-line,
-.skeleton-avatar,
-.skeleton-pill {
-  display: block;
-  background-color: var(--color-skeleton);
-  animation: skeleton-pulse 1.4s ease-in-out infinite;
-}
-
-.skeleton-line {
-  height: 12px;
-  width: 80%;
-  border-radius: var(--radius-sm);
-}
-
-.skeleton-line.short {
-  width: 50%;
-}
-
-.skeleton-avatar {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-}
-
-.skeleton-avatar-md {
-  width: 44px;
-  height: 44px;
-}
-
-.skeleton-pill {
-  width: 64px;
-  height: 22px;
-  border-radius: var(--radius-full);
-}
-
-.skeleton-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-
-@keyframes skeleton-pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-line,
-  .skeleton-avatar,
-  .skeleton-pill {
-    animation: none;
-  }
 }
 
 @media (max-width: 768px) {
@@ -2114,4 +2033,155 @@ button:focus-visible,
 [data-theme='dark'] .sidebar {
   background: linear-gradient(180deg, #14253e 0%, #0d1828 55%);
   border-right-color: var(--color-border);
+}
+
+/* ------------------------------------------------------------------
+ * Skeleton loading placeholders (shimmer)
+ * ------------------------------------------------------------------ */
+.skeleton {
+  display: block;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--color-skeleton) 25%,
+    var(--color-skeleton-highlight) 50%,
+    var(--color-skeleton) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+
+/* On navy surfaces (sidebar, summary cards) */
+.skeleton.skeleton-on-dark {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.16) 25%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.16) 75%
+  );
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton-line {
+  height: 12px;
+  width: 80%;
+}
+
+.skeleton-line.short {
+  width: 50%;
+}
+
+.skeleton-line-lg {
+  height: 20px;
+}
+
+.skeleton-heading {
+  width: 90px;
+  height: 14px;
+  margin-bottom: var(--space-3);
+}
+
+.skeleton-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+}
+
+.skeleton-avatar-md {
+  width: 44px;
+  height: 44px;
+}
+
+.skeleton-avatar-xl {
+  width: 96px;
+  height: 96px;
+  border: 4px solid var(--color-surface);
+}
+
+.skeleton-pill {
+  width: 64px;
+  height: 22px;
+  border-radius: var(--radius-full);
+}
+
+.skeleton-pill-wide {
+  width: 220px;
+  height: 34px;
+}
+
+.skeleton-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.skeleton-icon-tile {
+  width: 36px;
+  height: 36px;
+}
+
+.skeleton-input {
+  height: 38px;
+  width: 100%;
+}
+
+.skeleton-value {
+  width: 56px;
+  height: 32px;
+  margin: var(--space-2) 0;
+}
+
+.skeleton-nav-item {
+  height: 40px;
+  width: 100%;
+}
+
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.skeleton-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.form-group .skeleton-line {
+  margin-bottom: var(--space-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Skeletons sitting on the page background (not on a card) need a deeper tone to be seen */
+.page-header .skeleton {
+  --color-skeleton: #d2dae6;
+  --color-skeleton-highlight: #e2e8f0;
+}
+
+[data-theme='dark'] .page-header .skeleton {
+  --color-skeleton: #1c2840;
+  --color-skeleton-highlight: #273652;
 }

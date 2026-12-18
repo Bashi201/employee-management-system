@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Briefcase, Building2 } from 'lucide-react';
 import { getEmployeeChanges } from '../services/api.js';
 import { formatDateTime } from '../utils/format.js';
+import { TimelineSkeleton } from './Skeletons.jsx';
 
 // One "old → new" line, shown only for the field that actually changed
 function ChangeLine({ icon: Icon, label, from, to }) {
@@ -42,9 +43,8 @@ export default function EmployeeHistory({ employeeId }) {
 
   if (loading) {
     return (
-      <div className="loading-panel timeline-loading" role="status" aria-label="Loading change history">
-        <div className="skeleton-row medium" />
-        <div className="skeleton-row short" />
+      <div role="status" aria-label="Loading change history">
+        <TimelineSkeleton />
       </div>
     );
   }
