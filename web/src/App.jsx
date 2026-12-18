@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import useTheme from './hooks/useTheme.js';
 import DashboardLayout from './components/DashboardLayout.jsx';
 import EmployeePanel from './components/EmployeePanel.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
@@ -26,11 +27,12 @@ function AuthenticatedDashboard() {
 
 // App router: /login is public, all directory routes require authentication
 export default function App() {
+  const [theme] = useTheme();
   return (
     <AuthProvider>
       <BrowserRouter>
         {/* Single toast region, mounted above the routes so notifications survive navigation */}
-        <Toaster position="top-right" richColors closeButton duration={5000} />
+        <Toaster position="top-right" richColors closeButton duration={5000} theme={theme} />
         <Routes>
           <Route
             path="/login"

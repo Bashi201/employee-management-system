@@ -22,7 +22,7 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
   - Submitting mismatched passwords shows `"Passwords do not match."`
   - Submitting an existing email triggers Firebase `auth/email-already-in-use` error message.
   - Submitting a weak password (`< 6` chars) shows a clear password length error.
-- [ ] **Sign Out:** Clicking the profile icon in the top bar opens an account menu showing the signed-in email; choosing **Sign out** signs out and redirects to `/login`.
+- [ ] **Sign Out:** Clicking the account card at the bottom of the sidebar (avatar, name, email) opens a menu above it showing the signed-in email; choosing **Sign out** signs out and redirects to `/login`.
 - [ ] **Login Flow & Error Handling:**
   - Wrong password shows `"Invalid email or password."`
   - Valid credentials sign in and redirect to `/`.
@@ -107,3 +107,4 @@ Use this checklist to perform end-to-end QA across authentication, CRUD operatio
 - [ ] **Reduced Motion:** With the OS "reduce motion" setting on, the panel appears without the slide animation.
 - [ ] **Toasts:** Appear top-right, pause while hovered or focused, can be dismissed with ✕, and `Alt+T` moves focus to them.
 - [ ] **Keyboard Shortcuts:** On the directory, `/` focuses search, `N` opens **Add employee** and `?` opens the shortcuts list (also reachable from the profile menu → **Keyboard shortcuts**). Shortcuts do nothing while typing in a field or while a panel or dialog is open. Unticking **Enable single-key shortcuts** turns them off, and the choice survives a reload (WCAG 2.1.4).
+- [ ] **Dark Mode:** The moon button in the top bar switches to dark mode (sun icon switches back); screen readers announce "Dark mode, toggle button, pressed". The choice survives a reload with no white flash; with no choice made, the app follows the operating system theme. Panels, dialogs, menus and toasts follow the theme; the login page always stays light.

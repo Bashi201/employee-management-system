@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu, Users, X } from 'lucide-react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts.js';
 import useNow from '../hooks/useNow.js';
 import KeyboardShortcutsDialog from './KeyboardShortcutsDialog.jsx';
 import LiveClock from './LiveClock.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
-import SidebarQuickLinks from './SidebarQuickLinks.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 /**
  * Shared HR dashboard shell with a responsive navy sidebar and main content container.
@@ -15,10 +15,6 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const now = useNow();
-  // A sidebar quick view (status filter) takes the highlight from the main link
-  const { search } = useLocation();
-  const params = new URLSearchParams(search);
-  const quickViewActive = params.has('status');
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Element to refocus when the shortcuts dialog closes (the menu trigger, or whatever had focus)
   const shortcutsOpenerRef = useRef(null);
@@ -79,21 +75,24 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
           {/* Stays highlighted while a side panel (/employees/...) is open over the directory */}
           <NavLink
             to="/employees"
-            className={({ isActive }) => `sidebar-link${isActive && !quickViewActive ? ' active' : ''}`}
-            aria-current={quickViewActive ? 'false' : 'page'}
+            className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}
             onClick={() => setSidebarOpen(false)}
           >
             <Users aria-hidden="true" size={18} />
             Employee Directory
           </NavLink>
-
-          <SidebarQuickLinks onNavigate={() => setSidebarOpen(false)} />
         </nav>
 
+        {/* Account card pinned to the foot of the sidebar: who is signed in, shortcuts, sign out */}
+        {userEmail && (
+          <div className="sidebar-footer">
+            <ProfileMenu userEmail={userEmail} onSignOut={onSignOut} onShowShortcuts={showShortcuts} />
+          </div>
+        )}
       </aside>
 
       <div className="main-area">
-        {/* Top navigation: page context on the left; date/time and account on the right */}
+        {/* Top navigation: page context on the left; date/time and theme switch on the right */}
         <header className="topbar">
           <div className="topbar-start">
             <button
@@ -119,9 +118,7 @@ export default function DashboardLayout({ userEmail = null, onSignOut = null, ch
           <div className="topbar-end">
             <LiveClock now={now} />
             <span className="topbar-divider" aria-hidden="true" />
-            {userEmail && (
-              <ProfileMenu userEmail={userEmail} onSignOut={onSignOut} onShowShortcuts={showShortcuts} />
-            )}
+            <ThemeToggle />
           </div>
         </header>
 

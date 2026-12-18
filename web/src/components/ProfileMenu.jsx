@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ChevronDown, Keyboard, LogOut } from 'lucide-react';
+import { ChevronsUpDown, Keyboard, LogOut } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import EmployeeAvatar from './EmployeeAvatar.jsx';
 
@@ -14,17 +14,21 @@ export default function ProfileMenu({ userEmail, onSignOut, onShowShortcuts = nu
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button ref={triggerRef} type="button" className="profile-trigger" aria-label={`Account menu for ${userEmail}`}>
+        <button ref={triggerRef} type="button" className="account-trigger" aria-label={`Account menu for ${userEmail}`}>
           <EmployeeAvatar name={userEmail} size="sm" />
-          <span className="profile-trigger-name">{userEmail.split('@')[0]}</span>
-          <ChevronDown aria-hidden="true" size={16} className="profile-trigger-chevron" />
+          <span className="account-trigger-text">
+            <span className="account-trigger-name">{userEmail.split('@')[0]}</span>
+            <span className="account-trigger-email">{userEmail}</span>
+          </span>
+          <ChevronsUpDown aria-hidden="true" size={16} className="account-trigger-chevron" />
         </button>
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           className="menu"
-          align="end"
+          side="top"
+          align="start"
           sideOffset={8}
           onCloseAutoFocus={(event) => {
             if (openingDialogRef.current) {

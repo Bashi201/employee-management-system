@@ -1,10 +1,16 @@
-:root {
+/* Colour palette. Light by default; the login page (.shadcn-scope) always keeps it, even in dark
+   mode, because its shadcn styles read these navy/accent values. */
+:root,
+[data-theme='dark'] .shadcn-scope {
+  color-scheme: light;
+
   /* Brand & Palette */
   --color-primary: #1e3a5f;
   --color-primary-dark: #0f2942;
   --color-primary-light: #2b4c7e;
   --color-secondary: #e8f1fb;
   --color-secondary-border: #c5daf4;
+  --color-secondary-hover: #dbeafe;
   --color-accent: #2563eb;
   --color-accent-hover: #1d4ed8;
 
@@ -15,11 +21,15 @@
   --color-surface-muted: #f8fafc;
   --color-border: #e2e8f0;
   --color-border-strong: #cbd5e1;
+  --color-card-border: var(--color-card-border);
+  --color-skeleton: #e2e8f0;
 
   /* Text */
   --color-text: #0f172a;
   --color-text-secondary: #475569;
   --color-text-muted: #64748b;
+  --color-heading: #0f2942; /* headings, labels, names */
+  --color-brand-text: #1e3a5f; /* navy icons and accents drawn as text */
 
   /* Status Badges */
   --color-active-bg: #dcfce7;
@@ -31,12 +41,66 @@
 
   /* Feedback */
   --color-danger: #b91c1c;
+  --color-danger-solid: #b91c1c; /* filled danger buttons (white text) */
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
   --color-success: #15803d;
   --color-success-bg: #f0fdf4;
   --color-success-border: #bbf7d0;
 
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+/* Dark mode: same navy identity on deep blue-grey surfaces. Text pairs meet WCAG AA (4.5:1). */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary: #2a5585;
+  --color-primary-dark: #1b3a5e;
+  --color-primary-light: #3a6aa0;
+  --color-secondary: #172a45;
+  --color-secondary-border: #29446a;
+  --color-secondary-hover: #1e3657;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+
+  --color-bg: #0b1220;
+  --color-surface: #121b2c;
+  --color-surface-muted: #19243a;
+  --color-border: #24324b;
+  --color-border-strong: #34445f;
+  --color-card-border: #24324b;
+  --color-skeleton: #22304a;
+
+  --color-text: #e6ecf5;
+  --color-text-secondary: #b6c2d6;
+  --color-text-muted: #8f9db5;
+  --color-heading: #f1f5fb;
+  --color-brand-text: #93c5fd;
+
+  --color-active-bg: #0e2a1b;
+  --color-active-text: #86efac;
+  --color-active-border: #166534;
+  --color-inactive-bg: #1c2638;
+  --color-inactive-text: #cbd5e1;
+  --color-inactive-border: #34445f;
+
+  --color-danger: #f87171;
+  --color-danger-solid: #dc2626;
+  --color-danger-bg: #2a1215;
+  --color-danger-border: #7f1d1d;
+  --color-success: #4ade80;
+  --color-success-bg: #0e2a1b;
+  --color-success-border: #166534;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+:root {
   /* Typography */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -55,9 +119,6 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 9999px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
 
   /* Layout */
   --sidebar-width: 256px;
@@ -94,7 +155,7 @@ h2,
 h3,
 h4 {
   margin: 0;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -211,27 +272,6 @@ a:hover {
   box-shadow: inset 3px 0 0 #93c5fd;
 }
 
-/* Quick-view and department shortcuts under the main link */
-.sidebar-link.sidebar-link-sub {
-  padding: 0.5rem 0.85rem;
-  font-size: 0.88rem;
-}
-
-.sidebar-link-sub svg {
-  flex-shrink: 0;
-  opacity: 0.8;
-}
-
-.sidebar-link-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sidebar-nav .sidebar-section-label:not(:first-child) {
-  margin-top: var(--space-3);
-}
-
 .main-area {
   flex: 1;
   min-width: 0;
@@ -250,7 +290,7 @@ a:hover {
   height: var(--topbar-height);
   padding: 0 var(--space-6);
   background-color: var(--color-surface);
-  border-bottom: 1px solid #d6dee9;
+  border-bottom: 1px solid var(--color-card-border);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -276,7 +316,7 @@ a:hover {
 .topbar-greeting-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .topbar-greeting-text {
@@ -301,7 +341,7 @@ a:hover {
 .topbar-title {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .topbar-subtitle {
@@ -318,7 +358,7 @@ a:hover {
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   cursor: pointer;
 }
 
@@ -334,7 +374,7 @@ a:hover {
   border: 1px solid var(--color-secondary-border);
   border-radius: var(--radius-full);
   background-color: var(--color-secondary);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   font-size: 0.84rem;
   font-weight: 600;
   white-space: nowrap;
@@ -354,43 +394,6 @@ a:hover {
   width: 1px;
   height: 14px;
   background-color: var(--color-secondary-border);
-}
-
-.profile-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0.25rem 0.6rem 0.25rem 0.25rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  background: none;
-  color: var(--color-primary-dark);
-  font-family: var(--font-sans);
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.profile-trigger:hover,
-.profile-trigger[data-state='open'] {
-  border-color: var(--color-border);
-  background-color: var(--color-surface-muted);
-}
-
-.profile-trigger-name {
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-trigger-chevron {
-  color: var(--color-text-muted);
-  transition: transform 0.15s ease;
-}
-
-.profile-trigger[data-state='open'] .profile-trigger-chevron {
-  transform: rotate(180deg);
 }
 
 /* Profile dropdown menu */
@@ -451,7 +454,7 @@ a:hover {
 
 .menu-item[data-highlighted] {
   background-color: var(--color-secondary);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .sidebar-backdrop {
@@ -477,7 +480,7 @@ a:hover {
 .page-title {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .page-subtitle {
@@ -489,7 +492,7 @@ a:hover {
 /* Cards */
 .card {
   background-color: var(--color-surface);
-  border: 1px solid #d6dee9;
+  border: 1px solid var(--color-card-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
@@ -567,12 +570,12 @@ a:hover {
 
 .btn-secondary {
   background-color: var(--color-secondary);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   border-color: var(--color-secondary-border);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background-color: #dbeafe;
+  background-color: var(--color-secondary-hover);
 }
 
 .btn-outline {
@@ -618,7 +621,7 @@ a:hover {
 .form-label {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .form-input,
@@ -660,7 +663,7 @@ a:hover {
 
 .alert-info {
   background-color: var(--color-secondary);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   border-color: var(--color-secondary-border);
 }
 
@@ -740,14 +743,8 @@ a:hover {
   .live-clock-date,
   .live-clock-sep,
   .topbar-greeting,
-  .topbar-divider,
-  .profile-trigger-name,
-  .profile-trigger-chevron {
+  .topbar-divider {
     display: none;
-  }
-
-  .profile-trigger {
-    padding: 0.2rem;
   }
 
   .sidebar {
@@ -840,7 +837,7 @@ a:hover {
 
 .auth-tab.active {
   background-color: var(--color-surface);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   box-shadow: var(--shadow-sm);
 }
 
@@ -971,7 +968,7 @@ a:hover {
 
 .employee-name-link {
   font-weight: 600;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .employee-name-link:hover {
@@ -1017,7 +1014,7 @@ a:hover {
 .employee-card-title {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .employee-card-subtitle {
@@ -1046,7 +1043,7 @@ a:hover {
 }
 
 .employee-card-meta-icon {
-  color: var(--color-primary);
+  color: var(--color-brand-text);
 }
 
 .employee-cards-view {
@@ -1091,7 +1088,7 @@ a:hover {
 .skeleton-row {
   height: 18px;
   border-radius: var(--radius-sm);
-  background-color: #e2e8f0;
+  background-color: var(--color-skeleton);
 }
 
 .skeleton-row.short {
@@ -1114,7 +1111,7 @@ a:hover {
 .empty-state-title {
   font-size: 1.05rem;
   font-weight: 600;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .empty-state-text {
@@ -1207,7 +1204,7 @@ a:hover {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   background-color: var(--color-surface);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   font-weight: 600;
   box-shadow: var(--shadow-md);
 }
@@ -1242,7 +1239,7 @@ button:focus-visible,
  * Buttons & feedback additions
  * ------------------------------------------------------------------ */
 .btn-danger {
-  background-color: var(--color-danger);
+  background-color: var(--color-danger-solid);
   color: #ffffff;
 }
 
@@ -1386,7 +1383,7 @@ button:focus-visible,
 .panel-title {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   word-break: break-word;
 }
 
@@ -1457,7 +1454,7 @@ button:focus-visible,
 .confirm-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .confirm-text {
@@ -1523,7 +1520,7 @@ button:focus-visible,
   border-radius: var(--radius-full);
   border: 1px solid var(--color-secondary-border);
   background-color: var(--color-secondary);
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   font-weight: 700;
   letter-spacing: 0.02em;
   user-select: none;
@@ -1642,7 +1639,7 @@ button:focus-visible,
 .profile-name {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
   word-break: break-word;
 }
 
@@ -1705,7 +1702,7 @@ button:focus-visible,
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-secondary-border);
   background-color: var(--color-secondary);
-  color: var(--color-primary);
+  color: var(--color-brand-text);
 }
 
 .info-tile-text {
@@ -1792,7 +1789,7 @@ button:focus-visible,
 }
 
 .timeline-change-icon {
-  color: var(--color-primary);
+  color: var(--color-brand-text);
 }
 
 .timeline-change-label {
@@ -1806,7 +1803,7 @@ button:focus-visible,
 
 .timeline-change-new {
   font-weight: 600;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .timeline-empty {
@@ -1874,7 +1871,7 @@ button:focus-visible,
   gap: var(--space-3);
   margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid #d6dee9;
+  border: 1px solid var(--color-card-border);
   border-radius: var(--radius-md);
   background-color: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -1921,7 +1918,7 @@ button:focus-visible,
 .skeleton-avatar,
 .skeleton-pill {
   display: block;
-  background-color: #e2e8f0;
+  background-color: var(--color-skeleton);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
@@ -2025,7 +2022,7 @@ button:focus-visible,
   font-size: 0.8rem;
   font-weight: 600;
   text-align: center;
-  color: var(--color-primary-dark);
+  color: var(--color-heading);
 }
 
 .shortcut-toggle {
@@ -2043,4 +2040,78 @@ button:focus-visible,
   width: 18px;
   height: 18px;
   accent-color: var(--color-primary);
+}
+
+/* ------------------------------------------------------------------
+ * Sidebar account card (footer) and theme toggle
+ * ------------------------------------------------------------------ */
+.sidebar-footer {
+  padding: var(--space-3);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.account-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-trigger:hover,
+.account-trigger[data-state='open'] {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.account-trigger:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.account-trigger-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.account-trigger-name,
+.account-trigger-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-trigger-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.account-trigger-email {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+}
+
+.account-trigger-chevron {
+  flex-shrink: 0;
+  color: #cbd5e1;
+}
+
+.theme-toggle {
+  border-color: var(--color-border);
+  color: var(--color-heading);
+}
+
+/* Dark mode: a deeper sidebar so it reads as part of the dark shell, not a bright panel */
+[data-theme='dark'] .sidebar {
+  background: linear-gradient(180deg, #14253e 0%, #0d1828 55%);
+  border-right-color: var(--color-border);
 }
